@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="theme.js"></script>
+  <title>SmartWattch Admin — User Management</title>
+  <link rel="icon" href="../IMG/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="sw" id="app">
+  <header class="top" id="top"></header>
+  <div class="layout">
+    <aside class="side"><nav class="card nav" id="nav" aria-label="Admin modules"></nav></aside>
+    <main class="main">
+      <div class="rowx" style="align-items:flex-end">
+        <div class="stack" style="gap:6px">
+          <h1 class="h1">User Management</h1>
+          <p class="sub">Add end-user accounts, view their details, and control access.</p>
+        </div>
+        <button class="btn" id="btn-add-user">+ Add User</button>
+      </div>
+
+      <section class="card stack" style="gap:18px">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+          <div style="flex:1 1 280px">
+            <label for="q" class="vh">Search by name, username, email, or account ID</label>
+            <input id="q" class="inp" type="search" placeholder="Search by name, username, email, or account ID (e.g. U-000012)">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap" id="filters"></div>
+        </div>
+
+        <div class="scroll">
+          <table>
+           <thead><tr><th data-sort="id">Account ID</th><th data-sort="username">Username</th><th data-sort="registered">Registered</th><th data-sort="status">Status</th><th style="text-align:right">Actions</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="sub empty" id="empty" hidden>No accounts match your search.</p>
+        <div class="rowx">
+          <span class="sub" style="font-size:13px" id="count"></span>
+          <div style="display:flex;gap:8px">
+            <button class="btn ghost" id="prev">Previous</button>
+            <button class="btn ghost" id="next">Next</button>
+          </div>
+        </div>
+      </section>
+      <div class="note"></div>
+    </main>
+  </div>
+</div>
+<script src="admin.js"></script>
+<script src="signout.js"></script>
+<script>
+ const st = { q: '', status: 'all', page: 0, total: 0, pageSize: 10, rows: [], sort: 'registered', dir: 'desc' };
+  let debounce;
+
+  document.querySelector('.note').innerHTML = SW.svg('lock', 16) + '<span>New users get an email with a code to set their own password; admins never see or set passwords. Deactivated users cannot sign in, and their current session ends right away. Their saved appliances and usage records are kept and come back when the account is activated. Every change is written to the audit log.</span>';
+
+  function renderFilters() {
+    const f = [['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive']];
+    document.getElementById('filters').innerHTML = f.map(([k, l]) => `<button class="fchip ${st.status === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+    document.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { st.status = b.dataset.f; st.page = 0; load(); });
+  }
+
+  async function load() {
+    renderFilters();
+    const params = new URLSearchParams({ q: st.q, page: st.page, pageSize: st.pageSize, sort: st.sort, dir: st.dir });
+    if (st.status !== 'all') params.set('status', st.status);
+    let d;
+    try { d = await SW.api('/users?' + params); } catch (e) { return SW.toast(e.message, true); }
+    Object.assign(st, { total: d.total, pageSize: d.pageSize, rows: d.rows, page: d.page });
+
+    const lastPage = Math.max(0, Math.ceil(d.total / d.pageSize) - 1);
+    if (d.page > lastPage) { st.page = lastPage; return load(); }
+    SW.sortable(document.querySelector('thead'), st, load);
+
+    document.getElementById('rows').innerHTML = d.rows.map((r) => {
+      const on = r.status === 'active';
+      return `<tr>
+        <td class="mono">${SW.esc(r.accountId)}</td>
+        <td style="font-weight:700">${SW.esc(r.username)}</td>
+        <td class="mono">${SW.esc(SW.fmtDate(r.registered))}</td>
+        <td><span class="chip ${on ? 'c-ok' : 'c-off'}" ${r.statusReason ? `title="Reason: ${SW.esc(r.statusReason)}"` : ''}><span class="dot"></span>${on ? 'Active' : 'Inactive'}</span></td>
+        <td style="text-align:right;white-space:nowrap">
+          <button class="btn ghost sm" data-view="${r.id}">View</button>
+          <button class="btn sm ${on ? 'warn' : 'ghost'}" data-id="${r.id}">${on ? 'Deactivate' : 'Activate'}</button>
+        </td>
+      </tr>`;
+    }).join('');
+    document.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => openChange(st.rows.find((r) => r.id === Number(b.dataset.id))));
+    document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => openDetails(Number(b.dataset.view)));
+
+    const pages = Math.max(1, Math.ceil(d.total / d.pageSize));
+    const from = d.total ? d.page * d.pageSize + 1 : 0;
+    document.getElementById('empty').hidden = d.total > 0;
+    document.getElementById('count').textContent = `Showing ${from}–${d.page * d.pageSize + d.rows.length} of ${d.total} accounts · page ${d.page + 1} of ${pages}`;
+    document.getElementById('prev').disabled = d.page === 0;
+    document.getElementById('next').disabled = d.page >= pages - 1;
+  }
+
+  function openChange(u) {
+    const deact = u.status === 'active';
+    const m = SW.openModal(`
+      <div class="stack" style="gap:6px">
+        <h2>${deact ? 'Deactivate' : 'Activate'} ${SW.esc(u.username)} (${SW.esc(u.accountId)})?</h2>
+        <p class="sub">${deact
+          ? 'This user will be blocked from signing in, and their current session will end. Their saved records are retained.'
+          : 'This user will regain access, and their retained records will be restored.'}</p>
+      </div>
+      <div class="field">
+        <label class="lbl" for="reason">Reason (required)</label>
+        <textarea id="reason" class="inp" placeholder="Why is this account status changing?"></textarea>
+        <span class="sub" style="font-size:12px">At least 5 characters. Saved to the audit log.</span>
+      </div>
+      <div class="mact">
+        <button class="btn ghost" data-x>Cancel</button>
+        <button class="btn ${deact ? 'solid-bad' : ''}" data-go disabled>${deact ? 'Confirm deactivation' : 'Confirm activation'}</button>
+      </div>`);
+    const reason = m.querySelector('#reason');
+    const go = m.querySelector('[data-go]');
+    reason.oninput = () => { go.disabled = reason.value.trim().length < 5; };
+    m.querySelector('[data-x]').onclick = SW.closeModal;
+    go.onclick = () => SW.busy(go, 'Saving…', async () => {
+      try {
+        await SW.api(`/users/${u.id}/status`, { method: 'PUT', body: { status: deact ? 'inactive' : 'active', reason: reason.value.trim() } });
+        SW.closeModal();
+        SW.toast(`${u.accountId} ${deact ? 'deactivated' : 'activated'} · saved to audit log`);
+        load();
+      } catch (e) { SW.toast(e.message, true); }
+    });
+  }
+
+  // ---- View details ----
+  const kv = (label, value) => `<div class="kv"><span>${label}</span><b>${value}</b></div>`;
+
+  async function openDetails(id) {
+    let u;
+    try { u = await SW.api('/users/' + id); } catch (e) { return SW.toast(e.message, true); }
+    const on = u.status === 'active';
+    const activity = u.recentActivity.length
+      ? u.recentActivity.map((a) => `<div class="kv"><span>${SW.esc(SW.fmtTs(a.at))}</span><b>${SW.esc(a.action)}${a.actorRole === 'system_admin' ? ' <span class="mono">(admin)</span>' : ''}${a.outcome === 'FAILURE' ? ' <span style="color:var(--red)">· failed</span>' : ''}</b></div>`).join('')
+      : '<p class="sub" style="font-size:13px">No account activity recorded yet.</p>';
+    const m = SW.openModal(`
+      <div class="rowx" style="align-items:flex-start">
+        <div class="stack" style="gap:4px">
+          <h2>${SW.esc(u.fullName || u.username)}</h2>
+          <span class="mono">${SW.esc(u.accountId)} · @${SW.esc(u.username)}</span>
+        </div>
+        <span class="chip ${on ? 'c-ok' : 'c-off'}"><span class="dot"></span>${on ? 'Active' : 'Inactive'}</span>
+      </div>
+      <div class="stack" style="gap:10px">
+        <span class="lbl">Account</span>
+        ${kv('Email', SW.esc(u.email || '—'))}
+        ${kv('Registered', SW.esc(SW.fmtTs(u.registered)))}
+        ${kv('Last sign-in', SW.esc(SW.fmtDate(u.lastLogin)))}
+        ${kv('Login streak', `${u.loginStreak} day${u.loginStreak === 1 ? '' : 's'}`)}
+        ${!on && u.statusReason ? kv('Deactivation reason', SW.esc(u.statusReason)) : ''}
+      </div>
+      <div class="stack" style="gap:10px">
+        <span class="lbl">Energy tracking</span>
+        ${kv('Appliances', `${u.appliances.active} active${u.appliances.archived ? ` · ${u.appliances.archived} archived` : ''}`)}
+        ${kv('Usage records', `${u.usage.records} over ${u.usage.daysLogged} day${u.usage.daysLogged === 1 ? '' : 's'}`)}
+        ${kv('Last usage logged', SW.esc(SW.fmtDate(u.usage.lastUsageDate)))}
+        ${kv('Total estimated use', `${u.usage.totalKwh.toFixed(2)} kWh · ${SW.peso(u.usage.totalCost)}`)}
+        ${kv('Daily limit / monthly goal', `${u.dailyLimitKwh.toFixed(2)} kWh / ${u.monthlyGoalKwh.toFixed(2)} kWh`)}
+        ${kv('Badges earned', u.badgesEarned)}
+      </div>
+      <div class="stack" style="gap:10px">
+        <span class="lbl">Recent account activity</span>
+        ${activity}
+      </div>
+      <div class="mact">
+        <button class="btn ghost" data-x>Close</button>
+        <button class="btn ${on ? 'warn' : ''}" data-toggle>${on ? 'Deactivate' : 'Activate'}</button>
+      </div>`);
+    m.querySelector('[data-x]').onclick = SW.closeModal;
+    m.querySelector('[data-toggle]').onclick = () => openChange({ id: u.id, username: u.username, accountId: u.accountId, status: u.status });
+  }
+
+  // ---- Add user ----
+  const NAME_RE = /^[\p{L}][\p{L} .'-]*$/u;
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const USER_RE = /^[a-zA-Z0-9_]{4,20}$/;
+
+  function openAddUser() {
+    const m = SW.openModal(`
+      <div class="stack" style="gap:6px">
+        <h2>Add User</h2>
+        <p class="sub">Creates an end-user account. The user gets an email with a code to set their own password (valid 24 hours).</p>
+      </div>
+      <div class="field">
+        <label class="lbl" for="nu-name">Full name</label>
+        <input id="nu-name" class="inp" maxlength="100" placeholder="e.g. Juan Dela Cruz" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="lbl" for="nu-email">Email</label>
+        <input id="nu-email" class="inp" type="email" maxlength="255" placeholder="name@example.com" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="lbl" for="nu-username">Username</label>
+        <input id="nu-username" class="inp" maxlength="20" placeholder="4–20 letters, numbers, or underscores" autocomplete="off">
+      </div>
+      <span class="err" id="nu-err" hidden></span>
+      <div class="mact">
+        <button class="btn ghost" data-x>Cancel</button>
+        <button class="btn" data-go disabled>Create Account</button>
+      </div>`);
+    const name = m.querySelector('#nu-name');
+    const email = m.querySelector('#nu-email');
+    const username = m.querySelector('#nu-username');
+    const err = m.querySelector('#nu-err');
+    const go = m.querySelector('[data-go]');
+    const problem = () => {
+      const n = name.value.trim();
+      if (n.length < 2 || n.length > 100 || !NAME_RE.test(n)) return 'Full name must be 2–100 characters: letters, spaces, periods, apostrophes, and hyphens.';
+      if (!EMAIL_RE.test(email.value.trim())) return 'Enter a valid email address.';
+      if (!USER_RE.test(username.value.trim())) return 'Username must be 4–20 letters, numbers, or underscores.';
+      return '';
+    };
+    const sync = () => {
+      const msg = problem();
+      go.disabled = Boolean(msg);
+      const touched = name.value && email.value && username.value;
+      err.hidden = !(msg && touched);
+      err.textContent = msg;
+    };
+    [name, email, username].forEach((i) => i.addEventListener('input', sync));
+    name.focus();
+    m.querySelector('[data-x]').onclick = SW.closeModal;
+    go.onclick = () => SW.busy(go, 'Creating…', async () => {
+      try {
+        const d = await SW.api('/users', { method: 'POST', body: { fullName: name.value.trim(), email: email.value.trim(), username: username.value.trim() } });
+        SW.closeModal();
+        SW.toast(d.message, !d.emailSent);
+        st.page = 0;
+        load();
+      } catch (e) {
+        err.hidden = false;
+        err.textContent = e.message;
+      }
+    });
+  }
+  document.getElementById('btn-add-user').onclick = openAddUser;
+
+  document.getElementById('q').addEventListener('input', (e) => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => { st.q = e.target.value.trim(); st.page = 0; load(); }, 250);
+  });
+  document.getElementById('prev').onclick = () => { st.page = Math.max(0, st.page - 1); load(); };
+  document.getElementById('next').onclick = () => { st.page += 1; load(); };
+
+  SW.initShell('users').then(load);
+</script>
+</body>
+</html>

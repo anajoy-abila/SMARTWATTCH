@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="theme.js"></script>
+  <title>SmartWattch Admin — Achievements</title>
+  <link rel="icon" href="../IMG/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="sw" id="app">
+  <header class="top" id="top"></header>
+  <div class="layout">
+    <aside class="side"><nav class="card nav" id="nav" aria-label="Admin modules"></nav></aside>
+    <main class="main">
+      <div class="rowx" style="align-items:flex-end">
+        <div class="stack" style="gap:6px">
+          <h1 class="h1">Achievement Management</h1>
+          <p class="sub">Define personal achievements and the tips shown to users.</p>
+        </div>
+        <button class="btn" id="newBtn"></button>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap" id="tabs"></div>
+
+      <!-- Achievements Grid -->
+      <section class="grid2" id="achGrid" style="grid-template-columns:repeat(auto-fit,minmax(400px,1fr))"></section>
+
+      <!-- Tips & Alert Rules Table -->
+      <section class="card stack" id="tipsCard" style="gap:16px" hidden>
+        <div class="rowx">
+          <h2 class="h2">Energy-saving tips and alert rules</h2>
+          <span class="sub" style="font-size:12.5px">Shown on a user’s dashboard when the rule matches their own data.</span>
+        </div>
+        <div class="scroll">
+          <table style="min-width:760px">
+            <thead><tr><th>Applies to</th><th>Tip</th><th>Trigger rule</th><th>Status</th><th>Manage</th></tr></thead>
+            <tbody id="tipRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script src="admin.js"></script>
+<script src="signout.js"></script>
+<script>
+  let tab = 'ach';
+
+  // Achievement definitions come from GET /api/admin/achievements (real data and real "users earned" counts).
+  let ach = {
+    criteria: {
+      STREAK_DAYS: { label: 'Consecutive recording days', unit: 'days', period: false },
+      LOG_COUNT: { label: 'Valid daily usage records', unit: 'records', period: false },
+      MONTHLY_GOAL: { label: 'Consumption within goal', unit: '% of goal', period: true },
+      ENERGY_REDUCTION: { label: 'Reduction vs. previous complete period', unit: '% reduction', period: true },
+      UNDER_DAILY_LIMIT: { label: 'Recorded usage under daily limit', unit: 'days', period: false }
+    },
+    periods: ['Calendar month', 'Not required'],
+    items: []
+  };
+
+  // Tips and alerts are written by admins (GET/POST/PUT /api/admin/recommendations)
+  let tips = { items: [] };
+
+  const TIP_APPLIES_TO = [
+    ['Cooling', 'Cooling'],
+    ['Kitchen', 'Kitchen'],
+    ['Entertainment', 'Entertainment'],
+    ['Lighting', 'Lighting'],
+    ['Laundry', 'Laundry'],
+    ['Alert', 'Daily limit alert'],
+    ['General', 'General (when no other tip matches)']
+  ];
+
+  function unitFor(crit, n) {
+    const c = ach.criteria[crit];
+    if (!c) return '';
+    if (c.unit === 'records') return Number(n) === 1 ? 'record' : 'records';
+    if (c.unit === 'days') return Number(n) === 1 ? 'day' : 'days';
+    return c.unit;
+  }
+
+  function tomorrow() {
+    const [y, m, d] = SW.todayManila().split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  }
+
+  // Badge shown on each admin card: uploaded image, or the emoji icon for built-in badges
+  function badgeIcon(a) {
+    const icon = String(a.icon || '');
+    const box = 'width:52px;height:52px;flex:0 0 52px;border-radius:14px;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden';
+    if (/\.(png|jpe?g|webp)$/i.test(icon)) {
+      return `<div style="${box}"><img src="../${SW.esc(icon)}" alt="" style="width:44px;height:44px;object-fit:contain"></div>`;
+    }
+    return `<div style="${box};font-size:26px" aria-hidden="true">${SW.esc(icon || '🏆')}</div>`;
+  }
+
+  // Reads a chosen image file as a data URL so it can be sent to the server
+  function readAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Could not read the image.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderTabs() {
+    const t = [['ach', 'Achievements'], ['rec', 'Tips and alert rules']];
+    document.getElementById('tabs').innerHTML = t.map(([k, l]) => `<button class="fchip ${tab === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('');
+    document.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { tab = b.dataset.t; render(); });
+
+    const newButton = document.getElementById('newBtn');
+    newButton.hidden = false;
+    newButton.innerHTML = `<span data-ic="plus"></span>${tab === 'rec' ? 'New tip' : 'New achievement'}`;
+    document.querySelectorAll('[data-ic]').forEach(el => el.innerHTML = SW.svg(el.dataset.ic));
+
+    newButton.onclick = () => (tab === 'rec' ? openTipEditor(null) : openEditor(null));
+    document.getElementById('achGrid').hidden = tab !== 'ach';
+    document.getElementById('tipsCard').hidden = tab !== 'rec';
+  }
+
+  function render() {
+    renderTabs();
+    const grid = document.getElementById('achGrid');
+
+    // Render Achievements Cards
+    grid.innerHTML = ach.items.length ? ach.items.map((a) => `
+      <article class="card ach">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+          <div style="display:flex;gap:12px;align-items:flex-start;min-width:0">
+            ${badgeIcon(a)}
+            <div class="stack" style="gap:6px;min-width:0">
+              <h2 style="font-size:18px;font-weight:800">${SW.esc(a.title)}</h2>
+              <p class="sub" style="font-size:13.5px">${SW.esc(a.description)}</p>
+            </div>
+          </div>
+          <span class="chip ${a.active ? 'c-ok' : 'c-off'}"><span class="dot"></span>${a.active ? 'Active' : 'Inactive'}</span>
+        </div>
+        <div class="crit">
+          <div class="kv"><span>Criteria</span><b>${SW.esc((ach.criteria[a.criteriaType] || {}).label || a.criteriaType)}</b></div>
+          <div class="kv"><span>Target</span><b>${a.targetValue} ${SW.esc(unitFor(a.criteriaType, a.targetValue))}</b></div>
+          <div class="kv"><span>Measurement period</span><b>${SW.esc(a.measurementPeriod || 'Not required')}</b></div>
+          <div class="kv"><span>Version</span><b>v${a.version} · effective ${SW.esc(SW.fmtDate(a.effectiveFrom))}</b></div>
+        </div>
+        <div class="rowx">
+          <span class="sub" style="font-size:13px"><b style="color:var(--tx)">${SW.num(a.earned)}</b> ${a.earned === 1 ? 'user' : 'users'} earned</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn ghost sm" data-hist="${a.id}">History</button>
+            <button class="btn ghost sm" data-edit="${a.id}">Edit criteria</button>
+            <button class="btn sm ${a.active ? 'warn' : 'ghost'}" data-tog="${a.id}">${a.active ? 'Deactivate' : 'Activate'}</button>
+          </div>
+        </div>
+      </article>`).join('') : '<p class="sub">No achievements yet. Create the first one.</p>';
+
+    grid.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => openEditor(ach.items.find((x) => x.id === Number(b.dataset.edit))));
+    grid.querySelectorAll('[data-tog]').forEach((b) => b.onclick = () => confirmToggle(ach.items.find((x) => x.id === Number(b.dataset.tog))));
+    grid.querySelectorAll('[data-hist]').forEach((b) => b.onclick = () => openHistory(ach.items.find((x) => x.id === Number(b.dataset.hist))));
+
+    // Render Tips Table (admin-written tips; not derived from user data)
+    const tb = document.getElementById('tipRows');
+    tb.innerHTML = tips.items.length ? tips.items.map((t) => `
+      <tr>
+        <td style="vertical-align:top"><span class="chip c-ok">${SW.esc(t.category)}</span></td>
+        <td style="vertical-align:top;min-width:200px"><b>${SW.esc(t.title)}</b><div class="sub" style="font-size:12.5px;margin-top:4px">${SW.esc(t.text)}</div></td>
+        <td style="vertical-align:top;color:var(--mut);min-width:220px">${SW.esc(t.triggerRule)}</td>
+        <td style="vertical-align:top"><span class="chip ${t.active ? 'c-ok' : 'c-off'}"><span class="dot"></span>${t.active ? 'Active' : 'Inactive'}</span></td>
+        <td style="vertical-align:top;text-align:right;white-space:nowrap">
+          <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:nowrap">
+            <button class="btn ghost sm" data-tedit="${t.id}" title="Edit tip" aria-label="Edit tip" style="height:32px;width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125"/></svg></button>
+            <button class="btn sm ${t.active ? 'warn' : 'ghost'}" data-ttog="${t.id}" style="height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px">${t.active ? 'Deactivate' : 'Activate'}</button>
+          </div>
+        </td>
+      </tr>`).join('') : `<tr><td colspan="5" class="sub">No tips yet. Create the first one.</td></tr>`;
+
+    tb.querySelectorAll('[data-tedit]').forEach((b) => b.onclick = () => openTipEditor(tips.items.find((x) => x.id === Number(b.dataset.tedit))));
+    tb.querySelectorAll('[data-ttog]').forEach((b) => b.onclick = () => toggleTip(tips.items.find((x) => x.id === Number(b.dataset.ttog)), b));
+  }
+
+  // ---- Tip / alert editor (saved through the backend) ----
+  function openTipEditor(t) {
+    const isNew = !t;
+    const m = SW.openModal(`
+      <div class="stack" style="gap:6px">
+        <h2>${isNew ? 'New tip' : 'Edit tip'}</h2>
+        <p class="sub">Shown on a user’s dashboard when the rule matches their own data.</p>
+      </div>
+      <div class="field"><label class="lbl" for="ta">Applies to</label>
+        <select id="ta" class="inp">${TIP_APPLIES_TO.map(([v, l]) => `<option value="${v}">${SW.esc(l)}</option>`).join('')}</select></div>
+      <p class="sub" id="tr" style="font-size:12.5px"></p>
+      <div class="field"><label class="lbl" for="tt">Title</label><input id="tt" class="inp" maxlength="120" placeholder="e.g. Switch to LED bulbs"></div>
+      <div class="field"><label class="lbl" for="tx">Tip text</label><textarea id="tx" class="inp" maxlength="500" placeholder="What should the user do to save energy?"></textarea></div>
+      <div class="mact">
+        <button class="btn ghost" data-x>Cancel</button>
+        <button class="btn" data-save>${isNew ? 'Create tip' : 'Save changes'}</button>
+      </div>`);
+
+    const $ = (s) => m.querySelector(s);
+    $('#ta').value = t ? t.appliesTo : 'Cooling';
+    $('#tt').value = t ? t.title : '';
+    $('#tx').value = t ? t.text : '';
+
+    const RULES = {
+      Alert: 'Shown when the user’s recorded usage today reaches their daily limit. Use {todayKwh} and {dailyLimitKwh} in the text to show their numbers.',
+      General: 'Shown only when no other active tip matches the user.'
+    };
+    function sync() {
+      const v = $('#ta').value;
+      $('#tr').textContent = RULES[v] || `Shown when the user has an active appliance in the ${v} category.`;
+      $('[data-save]').disabled = $('#tt').value.trim().length < 3 || $('#tx').value.trim().length < 10;
+    }
+    ['#tt', '#tx'].forEach((s) => $(s).addEventListener('input', sync));
+    $('#ta').addEventListener('change', sync);
+    sync();
+
+    $('[data-x]').onclick = SW.closeModal;
+    $('[data-save]').onclick = () => SW.busy($('[data-save]'), 'Saving…', async () => {
+      try {
+        await SW.api(isNew ? '/recommendations' : `/recommendations/${t.id}`, {
+          method: isNew ? 'POST' : 'PUT',
+          body: { appliesTo: $('#ta').value, title: $('#tt').value.trim(), text: $('#tx').value.trim() }
+        });
+        SW.closeModal();
+        SW.toast(isNew ? 'Tip created.' : 'Tip updated.');
+        await loadRecommendations();
+        render();
+      } catch (e) {
+        SW.toast(e.message, true);
+      }
+    });
+  }
+
+  async function toggleTip(t, button) {
+    if (!t) return;
+    await SW.busy(button, t.active ? 'Deactivating…' : 'Activating…', async () => {
+      try {
+        await SW.api(`/recommendations/${t.id}/status`, { method: 'PUT', body: { active: !t.active } });
+        SW.toast(`Tip “${t.title}” ${t.active ? 'deactivated' : 'activated'}.`);
+        await loadRecommendations();
+        render();
+      } catch (e) {
+        SW.toast(e.message, true);
+      }
+    });
+  }
+
+  // ---- Achievement editor (saved through the backend) ----
+  function openEditor(a) {
+    const isNew = !a;
+    const today = SW.todayManila();
+    const ed = a
+      ? { title: a.title, description: a.description, criteriaType: a.criteriaType, targetValue: a.targetValue, measurementPeriod: a.measurementPeriod || 'Calendar month', effectiveFrom: tomorrow() }
+      : { title: '', description: '', criteriaType: 'STREAK_DAYS', targetValue: 7, measurementPeriod: 'Calendar month', effectiveFrom: tomorrow() };
+
+    // Badge image: a picked file is uploaded on save; otherwise the current badge image stays
+    let pendingIconFile = null;
+    const currentIcon = a && /\.(png|jpe?g|webp)$/i.test(a.icon || '') ? a.icon : '';
+
+    const m = SW.openModal(`
+      <div class="stack" style="gap:6px">
+        <h2>${isNew ? 'New achievement' : 'Edit “' + SW.esc(a.title) + '”'}</h2>
+        <p class="sub">${isNew ? 'Defines a badge users can earn for personal progress.' : 'Saving creates a new version with the effective date below.'}</p>
+      </div>
+      <div class="field"><label class="lbl" for="t">Title</label><input id="t" class="inp" maxlength="100" placeholder="e.g. Consistent Tracker"></div>
+      <div class="field"><label class="lbl" for="d">Description</label><textarea id="d" class="inp" maxlength="255" placeholder="What does the user do to earn this badge?"></textarea></div>
+      <div class="field"><label class="lbl">Badge image (PNG, JPG or WebP, max 5 MB)</label>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <img id="biPrev" alt="Badge preview" style="width:48px;height:48px;object-fit:contain" hidden>
+          <label class="btn ghost sm" for="bi" style="cursor:pointer">Choose image</label>
+          <span id="biName" class="sub" style="font-size:12.5px">No file chosen</span>
+          <input id="bi" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        </div>
+      </div>
+      <div class="field"><label class="lbl" for="c">Criteria type</label>
+        <select id="c" class="inp">${Object.entries(ach.criteria).map(([k, v]) => `<option value="${k}">${SW.esc(v.label)}</option>`).join('')}</select></div>
+      <div class="row2">
+        <div class="field"><label class="lbl" for="g">Target value (<span id="unit"></span>)</label><input id="g" class="inp" type="number" min="1" step="1"></div>
+        <div class="field" id="pWrap"><label class="lbl" for="p">Measurement period</label>
+          <select id="p" class="inp">${ach.periods.map((p) => `<option>${p}</option>`).join('')}</select></div>
+        <div class="field"><label class="lbl" for="e">Effective from</label><input id="e" class="inp" type="date" min="${today}"></div>
+      </div>
+      <span class="err" id="formErr" hidden></span>
+      <div class="mact">
+        <button class="btn ghost" data-x>Cancel</button>
+        <!-- POST /api/admin/achievements (or PUT /api/admin/achievements/:id for edits) -->
+        <button class="btn" data-save>${isNew ? 'Create achievement' : 'Save as new version'}</button>
+      </div>`);
+
+    const $ = (s) => m.querySelector(s);
+    $('#t').value = ed.title; $('#d').value = ed.description; $('#c').value = ed.criteriaType;
+    $('#g').value = ed.targetValue; $('#p').value = ed.measurementPeriod; $('#e').value = ed.effectiveFrom;
+
+    if (currentIcon) {
+      $('#biPrev').src = '../' + currentIcon;
+      $('#biPrev').hidden = false;
+    }
+
+    $('#bi').addEventListener('change', () => {
+      const file = $('#bi').files[0];
+      $('#biName').textContent = file ? file.name : 'No file chosen';
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        $('#bi').value = '';
+        pendingIconFile = null;
+        SW.toast('Badge image must be 5 MB or smaller.', true);
+        return;
+      }
+      pendingIconFile = file;
+      $('#biPrev').src = URL.createObjectURL(file);
+      $('#biPrev').hidden = false;
+    });
+
+    function sync() {
+      const crit = $('#c').value;
+      $('#unit').textContent = unitFor(crit, $('#g').value) || 'value';
+      $('#pWrap').hidden = !(ach.criteria[crit] || {}).period;
+      $('[data-save]').disabled = !$('#t').value.trim() || !$('#d').value.trim() || !(Number($('#g').value) > 0);
+    }
+    ['#t', '#d', '#g', '#e'].forEach((s) => $(s).addEventListener('input', sync));
+    ['#c', '#p'].forEach((s) => $(s).addEventListener('change', sync));
+    sync();
+
+    $('[data-x]').onclick = SW.closeModal;
+
+    $('[data-save]').onclick = () => SW.busy($('[data-save]'), 'Saving…', async () => {
+      const criteriaType = $('#c').value;
+      const body = {
+        title: $('#t').value.trim(),
+        description: $('#d').value.trim(),
+        criteriaType,
+        targetValue: Number($('#g').value),
+        measurementPeriod: (ach.criteria[criteriaType] || {}).period ? $('#p').value : 'Not required',
+        effectiveFrom: $('#e').value
+      };
+      try {
+        if (pendingIconFile) {
+          const dataUrl = await readAsDataUrl(pendingIconFile);
+          const up = await SW.api('/achievements/icon', { method: 'POST', body: { dataUrl } });
+          body.iconPath = up.path;
+        }
+        await SW.api(isNew ? '/achievements' : `/achievements/${a.id}`, { method: isNew ? 'POST' : 'PUT', body });
+        SW.closeModal();
+        SW.toast(isNew ? `Achievement “${body.title}” created.` : `Achievement “${body.title}” updated.`);
+        await loadAch();
+        render();
+      } catch (e) {
+        SW.toast(e.message, true);
+      }
+    });
+  }
+
+  // ---- Version history (GET /api/admin/achievements/:id/versions, from the achievement_versions table) ----
+  async function openHistory(a) {
+    if (!a) return;
+    let versions = [];
+    try {
+      const res = await SW.api(`/achievements/${a.id}/versions`);
+      versions = res.items || [];
+    } catch (e) {
+      SW.toast(e.message, true);
+      return;
+    }
+    const m = SW.openModal(`
+      <div class="stack" style="gap:6px">
+        <h2>Version history — ${SW.esc(a.title)}</h2>
+        <p class="sub">Each criteria change is saved as a new version. Users keep the badge they earned under an earlier version.</p>
+      </div>
+      <div class="stack" style="gap:10px;max-height:60vh;overflow:auto">
+        ${versions.map((v) => `
+          <div class="crit">
+            <div class="kv"><span>Version</span><b>v${v.version}${v.version === a.version ? ' (current)' : ''} · effective ${SW.esc(SW.fmtDate(v.effectiveFrom))}</b></div>
+            <div class="kv"><span>Criteria</span><b>${SW.esc((ach.criteria[v.criteriaType] || {}).label || v.criteriaType)}</b></div>
+            <div class="kv"><span>Target</span><b>${v.targetValue} ${SW.esc(unitFor(v.criteriaType, v.targetValue))}</b></div>
+            <div class="kv"><span>Measurement period</span><b>${SW.esc(v.measurementPeriod || 'Not required')}</b></div>
+            <div class="kv"><span>Earned under this version</span><b>${SW.num(v.earned)} ${v.earned === 1 ? 'user' : 'users'}</b></div>
+            ${v.changedBy ? `<div class="kv"><span>Saved by</span><b>${SW.esc(v.changedBy)}</b></div>` : ''}
+          </div>`).join('') || '<p class="sub">No history recorded yet.</p>'}
+      </div>
+      <div class="mact"><button class="btn ghost" data-x>Close</button></div>`);
+    m.querySelector('[data-x]').onclick = SW.closeModal;
+  }
+
+  async function confirmToggle(a) {
+    if (!a) return;
+    try {
+      await SW.api(`/achievements/${a.id}/status`, { method: 'PUT', body: { active: !a.active } });
+      SW.toast(`Achievement “${a.title}” ${a.active ? 'deactivated' : 'activated'}.`);
+      await loadAch();
+      render();
+    } catch (e) {
+      SW.toast(e.message, true);
+    }
+  }
+
+  async function loadAch() {
+    try {
+      const res = await SW.api('/achievements', { noRedirect: true });
+      if (res && res.items) ach = res;
+    } catch (e) {
+      SW.toast(`Unable to load achievements: ${e.message}`, true);
+    }
+  }
+  async function loadRecommendations() {
+    try {
+      const res = await SW.api('/recommendations', { noRedirect: true });
+      tips = { items: Array.isArray(res.items) ? res.items : [] };
+    } catch (e) {
+      tips = { items: [] };
+      SW.toast(`Unable to load tips: ${e.message}`, true);
+    }
+  }
+
+  (async () => {
+    await SW.initShell('achievements');
+    if (location.hash === '#tips') tab = 'rec';
+    await Promise.all([loadAch(), loadRecommendations()]);
+    render();
+  })();
+</script>
+</body>
+</html>

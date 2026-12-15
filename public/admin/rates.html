@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="theme.js"></script>
+  <title>SmartWattch Admin — Rate Management</title>
+  <link rel="icon" href="../IMG/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="sw" id="app">
+  <header class="top" id="top"></header>
+  <div class="layout">
+    <aside class="side"><nav class="card nav" id="nav" aria-label="Admin modules"></nav></aside>
+    
+    <main class="main">
+      <div class="stack" style="gap:6px">
+        <h1 class="h1">Rate Management</h1>
+        <p class="sub">Monitor the Meralco integration, review rate history, and retry a failed retrieval.</p>
+      </div>
+
+      <!-- ROW 1: Current Rate & Integration Health -->
+      <div class="grid2">
+        <!-- BACKEND: GET /api/admin/rates/overview -> maps to `current` -->
+        <section class="card stack" style="gap:16px">
+          <div class="rowx"><span class="lbl">CURRENT APPLICABLE RATE</span><span class="chip c-ok" id="cr-status"><span class="dot"></span>Active</span></div>
+          <div class="big" id="cr-rate">₱0.00<span class="unit">/kWh</span></div>
+          <div class="stack" style="gap:12px; margin-top:4px">
+            <div class="kv"><span>Rate basis</span><b id="cr-basis">—</b></div>
+            <div class="kv"><span>Source reference</span><b id="cr-ref">—</b></div>
+            <div class="kv"><span>Retrieved</span><b id="cr-retrieved">—</b></div>
+            <div class="kv"><span>Effective period</span><b id="cr-period">—</b></div>
+          </div>
+          <div class="note" style="margin-top:auto">
+            <span data-ic="info"></span><span>Read-only. Users see this as an estimate basis, not a bill.</span>
+          </div>
+        </section>
+
+        <!-- BACKEND: GET /api/admin/rates/overview -> maps to `health` -->
+        <section class="card stack" style="gap:16px">
+          <div class="rowx"><span class="lbl">INTEGRATION HEALTH</span><span class="chip c-bad" id="ih-badge">Status</span></div>
+          <div class="stack" style="gap:12px; margin-top:12px">
+            <div class="kv"><span>Latest attempt</span><b id="ih-latest">—</b></div>
+            <div class="kv"><span>Last successful update</span><b id="ih-success">—</b></div>
+            <div class="kv"><span>Unresolved errors</span><b id="ih-errors">—</b></div>
+            <div class="kv"><span>Stored rate in use</span><b id="ih-stored">—</b></div>
+          </div>
+          <div style="margin-top:auto; padding-top:10px">
+            <!-- BACKEND: POST /api/admin/rates/retry -->
+            <button class="btn" id="retryBtn"><span data-ic="bolt"></span> Retry retrieval</button>
+            <p class="sub" style="font-size:12.5px; margin-top:8px">Retries use the same validation and logging rules.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- ROW 2: Unresolved Error Card -->
+      <section class="card stack" style="gap:16px" id="errorCard" hidden>
+        <div class="rowx"><span class="lbl">UNRESOLVED RETRIEVAL ERROR</span><span class="chip c-bad" style="font-family:monospace; font-size:11px" id="err-code">ERROR_CODE</span></div>
+        <div class="warnbox stack" style="gap:4px">
+          <div style="display:flex; gap:10px; font-weight:700; font-size:13px; color:var(--tx)"><span data-ic="warn"></span> <span id="err-title">—</span></div>
+          <p class="sub" style="font-size:13px" id="err-desc">—</p>
+        </div>
+        <div class="stack" style="gap:16px; margin-top:8px" id="err-checks"></div>
+      </section>
+
+      <!-- ROW 3: Retrieval Attempts Table -->
+      <section class="card stack" style="gap:16px">
+        <div class="rowx"><span class="lbl">RETRIEVAL ATTEMPTS</span><span class="chip c-off">Read-only log</span></div>
+        <div class="scroll" style="max-height:420px; overflow-y:auto">
+          <table style="min-width:700px">
+            <thead style="position:sticky; top:0; z-index:1; background:var(--card)"><tr><th>Timestamp</th><th>Trigger</th><th>Outcome</th><th>Detail</th></tr></thead>
+            <tbody id="attempts-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ROW 4: Rate History Table -->
+      <section class="card stack" style="gap:16px">
+        <div class="rowx"><span class="lbl">RATE HISTORY</span><span class="chip c-off">Earlier versions are never overwritten</span></div>
+        <div class="scroll">
+          <table style="min-width:900px">
+            <thead><tr><th>Version</th><th>Rate</th><th>Basis</th><th>Source Reference</th><th>Retrieved</th><th>Effective Period</th><th>Status</th></tr></thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ROW 5: Carbon Emission Factor -->
+      <section class="card stack" style="gap:16px">
+        <div class="rowx"><span class="lbl">CARBON EMISSION FACTOR</span><button class="btn ghost sm" id="carbBtn">Update factor</button></div>
+        <div class="grid2" style="align-items:center">
+          <div class="big" style="font-size:32px" id="carb-factor">0.0000 <span class="unit">kg CO₂/kWh</span></div>
+          <div class="stack" style="gap:12px; font-size:13px">
+            <div class="kv"><span>Source</span><b id="carb-src">—</b></div>
+            <div class="kv"><span>Geographic coverage</span><b id="carb-geo">—</b></div>
+            <div class="kv"><span>Applicable period</span><b id="carb-period">—</b></div>
+            <div class="kv"><span>Last updated</span><b id="carb-updated">—</b></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script src="admin.js"></script>
+<script src="signout.js"></script>
+<script>
+  document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = SW.svg(el.dataset.ic); });
+
+  const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+
+  let carbonData = null;
+
+  async function load() {
+    let d;
+    try {
+      d = await SW.api('/rates/overview');
+    } catch (e) {
+      return SW.toast(e.message, true);
+    }
+    const $ = (id) => document.getElementById(id);
+    const cr = d.current;
+
+    $('cr-rate').innerHTML = cr ? `₱${Number(cr.rate).toFixed(2)}<span class="unit">/kWh</span>` : '—';
+    $('cr-basis').textContent = cr ? cr.basis : 'No rate recorded';
+    $('cr-ref').textContent = cr ? cr.ref : '—';
+    $('cr-retrieved').textContent = cr ? cr.retrieved : '—';
+    $('cr-period').textContent = cr ? cr.period : '—';
+    const crStatus = $('cr-status');
+    crStatus.innerHTML = `<span class="dot"></span>${escapeHtml(cr ? cr.status : 'Unavailable')}`;
+    crStatus.className = `chip ${!cr ? 'c-bad' : cr.status === 'Provisional' ? 'c-warn' : 'c-ok'}`;
+
+    const ih = d.health;
+    $('ih-badge').textContent = ih.badge;
+    $('ih-badge').className = `chip ${ih.status === 'Failed' || ih.status === 'Unavailable' ? 'c-bad' : ih.status === 'Provisional' ? 'c-warn' : 'c-ok'}`;
+    $('ih-latest').textContent = ih.lastAttempt;
+    $('ih-success').textContent = ih.lastSuccess;
+    $('ih-errors').textContent = ih.errors;
+    $('ih-stored').textContent = ih.stored;
+
+    if (d.error && ih.errors > 0) {
+      $('errorCard').hidden = false;
+      $('err-code').textContent = d.error.code;
+      $('err-title').textContent = `${d.error.date} - ${d.error.title}`;
+      $('err-desc').textContent = d.error.desc;
+      $('err-checks').innerHTML = d.error.checks.map((c) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--line); font-size:13px; font-weight:600">
+          <span>${escapeHtml(c.label)}</span><span class="chip ${c.pass ? 'c-ok' : 'c-bad'}">${c.pass ? 'Passed' : 'Failed'}</span>
+        </div>`).join('');
+    } else {
+      $('errorCard').hidden = true;
+    }
+
+    $('attempts-rows').innerHTML = d.attempts.length ? d.attempts.map((a) => `
+      <tr><td class="mono">${escapeHtml(a.ts)}</td><td style="font-weight:600">${escapeHtml(a.trigger)}</td><td><span class="chip ${a.outcome === 'Success' ? 'c-ok' : 'c-bad'}">${escapeHtml(a.outcome)}</span></td><td style="color:var(--mut)">${escapeHtml(a.detail)}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="sub">No retrieval attempts recorded yet.</td></tr>';
+
+    $('history-rows').innerHTML = d.history.length ? d.history.map((h) => `
+      <tr><td class="mono">${escapeHtml(h.v)}</td><td class="mono" style="font-weight:800; color:var(--tx)">${escapeHtml(h.rate)}/kWh</td><td>${escapeHtml(h.basis)}</td><td>${escapeHtml(h.ref)}</td><td class="mono">${escapeHtml(h.retrieved)}</td><td class="mono">${escapeHtml(h.period)}</td><td><span class="chip ${h.status === 'Provisional' ? 'c-warn' : h.status === 'Archived' ? 'c-off' : 'c-ok'}">${escapeHtml(h.status)}</span></td></tr>`).join('')
+      : '<tr><td colspan="7" class="sub">No rates stored yet.</td></tr>';
+
+    const c = d.carbon;
+    carbonData = c;
+    $('carb-factor').innerHTML = `${Number(c.factor).toFixed(4)} <span class="unit">kg CO₂/kWh</span>`;
+    $('carb-src').textContent = c.src;
+    $('carb-geo').textContent = c.geo;
+    $('carb-period').textContent = c.period;
+    $('carb-updated').textContent = c.updated;
+  }
+
+  // BACKEND API Endpoint: POST /api/admin/rates/retry
+  document.getElementById('retryBtn').onclick = () => SW.busy(document.getElementById('retryBtn'), 'Retrying...', async () => {
+    try {
+      await SW.api('/rates/retry', { method: 'POST' });
+      SW.toast('Retry initiated successfully.');
+      load();
+    } catch(e) { SW.toast(e.message, true); }
+  });
+
+  // BACKEND API Endpoint: PUT /api/admin/carbon-factor
+  document.getElementById('carbBtn').onclick = () => {
+    const c = carbonData || {};
+    const m = SW.openModal(`
+      <div class="stack" style="gap:6px">
+        <h2>Update carbon emission factor</h2>
+        <p class="sub">Used to estimate each user’s carbon footprint. Earlier values are kept in history.</p>
+      </div>
+      <div class="field"><label class="lbl" for="cf">Emission factor (kg CO₂/kWh)</label><input id="cf" class="inp" type="number" min="0.0001" max="5" step="0.0001"></div>
+      <div class="field"><label class="lbl" for="cs">Source reference</label><input id="cs" class="inp" maxlength="150" placeholder="e.g. Grid emission factor publication"></div>
+      <div class="field"><label class="lbl" for="cg">Geographic coverage</label><input id="cg" class="inp" maxlength="100" placeholder="e.g. Philippines - national grid"></div>
+      <div class="mact">
+        <button class="btn ghost" data-x>Cancel</button>
+        <button class="btn" data-save>Save factor</button>
+      </div>`);
+    const $ = (sel) => m.querySelector(sel);
+    $('#cf').value = c.factor != null ? c.factor : '';
+    $('#cs').value = c.src || '';
+    $('#cg').value = c.geo || 'Philippines';
+    $('[data-x]').onclick = SW.closeModal;
+    $('[data-save]').onclick = () => SW.busy($('[data-save]'), 'Saving…', async () => {
+      try {
+        await SW.api('/carbon-factor', {
+          method: 'PUT',
+          body: { factor: $('#cf').value, source: $('#cs').value, coverage: $('#cg').value }
+        });
+        SW.closeModal();
+        SW.toast('Carbon emission factor updated.');
+        load();
+      } catch (e) {
+        SW.toast(e.message, true);
+      }
+    });
+  };
+
+  SW.initShell('rates').then(load);
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function () {
+      const adminLogin = new URLSearchParams(window.location.search).get('admin') === '1';
+      const themeKey = adminLogin ? 'smartwattch_admin_theme' : 'smartwattch_theme';
+      if (localStorage.getItem(themeKey) === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <title>SmartWattch — Sign In</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            sage: {
+              100: '#edf3ec',
+              700: '#295c34',
+              800: '#1e4426',
+              900: '#142018',
+              950: '#0d1510'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 transition-colors">
+
+  <div class="w-full max-w-md bg-white dark:bg-sage-900 rounded-3xl p-8 sm:p-10 shadow-xl border border-sage-200 dark:border-sage-800 text-center">
+    
+    <!-- Official Logo -->
+    <div class="flex justify-center mb-5">
+      <img src="IMG/logo.png" alt="SmartWattch Logo" class="h-14 w-auto object-contain">
+    </div>
+
+    <h1 class="text-2xl font-extrabold text-slate-800 dark:text-white tracking-tight">Welcome Back</h1>
+    <p class="text-xs text-slate-400 mt-1 mb-6">Sign in to your SmartWattch dashboard</p>
+
+    <div id="alert-banner" class="hidden mb-4 p-3 rounded-2xl text-xs font-bold text-center border"></div>
+
+    <form id="login-form" class="space-y-4 text-left">
+      <div>
+        <label for="username" class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-1">Username or Email</label>
+        <input type="text" id="username" class="w-full px-4 py-2.5 bg-sage-50 dark:bg-sage-800 border border-sage-200 dark:border-sage-700 rounded-xl text-sm font-semibold outline-none focus:border-sage-700" placeholder="Enter your username or email" required autocomplete="username">
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-xs font-bold uppercase text-slate-600 dark:text-slate-300">Password</label>
+          <a href="forgot-password.html" id="forgot-link" class="text-xs font-bold text-sage-700 dark:text-emerald-400 hover:underline">Forgot password?</a>
+        </div>
+        <div class="relative">
+          <input type="password" id="password" class="w-full px-4 pr-12 py-2.5 bg-sage-50 dark:bg-sage-800 border border-sage-200 dark:border-sage-700 rounded-xl text-sm font-semibold outline-none focus:border-sage-700" placeholder="••••••••" required autocomplete="current-password">
+          <button type="button" class="absolute inset-y-0 right-0 px-3 text-slate-500 hover:text-sage-700 dark:hover:text-emerald-400" data-toggle-password="password" aria-label="Show password" aria-pressed="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="btn-submit" class="w-full bg-sage-700 hover:bg-sage-800 text-white font-bold py-3 rounded-xl shadow-sm transition text-sm mt-2">
+        Sign In
+      </button>
+    </form>
+
+    <p class="text-xs text-slate-500 mt-6">
+      Don't have an account? <a href="signup.html" class="font-bold text-sage-700 dark:text-emerald-400 hover:underline">Create Account</a>
+    </p>
+  </div>
+
+  <script>
+    const form = document.getElementById('login-form');
+    const alertBox = document.getElementById('alert-banner');
+    const btn = document.getElementById('btn-submit');
+    const forgotLink = document.getElementById('forgot-link');
+    if (new URLSearchParams(location.search).get('admin') === '1') forgotLink.href = 'forgot-password.html?admin=1';
+
+    document.querySelectorAll('[data-toggle-password]').forEach((toggle) => {
+      toggle.addEventListener('click', () => {
+        const input = document.getElementById(toggle.dataset.togglePassword);
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        toggle.setAttribute('aria-pressed', String(show));
+      });
+    });
+
+    function showAlert(msg, isSuccess = false) {
+      alertBox.textContent = msg;
+      alertBox.className = `mb-4 p-3 rounded-2xl text-xs font-bold text-center border block ${isSuccess ? 'bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 border-emerald-200' : 'bg-rose-50 dark:bg-rose-950 text-rose-800 dark:text-rose-200 border-rose-200'}`;
+    }
+
+    if (new URLSearchParams(location.search).get('reset') === '1') {
+      showAlert('Password reset successfully! Sign in with your new password.', true);
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      alertBox.classList.add('hidden');
+
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      btn.disabled = true;
+      btn.innerText = 'Signing in...';
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const raw = await res.text();
+        let data = {};
+        try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
+        if (!raw || !res.headers.get('content-type')?.includes('application/json')) {
+          throw new Error(`Hindi naabot ang SmartWattch server (HTTP ${res.status}). Siguraduhing tumatakbo ang "node server.js" at buksan ang http://localhost:5500/${location.pathname.split('/').pop()}`);
+        }
+        if (!res.ok) throw new Error(data.error || `Request failed (HTTP ${res.status}).`);
+
+        if (data.user.role === 'system_admin') {
+          localStorage.removeItem('smartwattch_token');
+          localStorage.removeItem('smartwattch_user');
+          localStorage.setItem('smartwattch_admin_token', data.token);
+        } else {
+          localStorage.removeItem('smartwattch_admin_token');
+          localStorage.setItem('smartwattch_token', data.token);
+          localStorage.setItem('smartwattch_user', JSON.stringify(data.user));
+        }
+
+        showAlert('Signed in successfully! Loading...', true);
+        setTimeout(() => {
+          window.location.href = data.user.role === 'system_admin' ? 'admin/index.html' : 'index.html';
+        }, 350);
+      } catch (err) {
+        showAlert(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Sign In';
+      }
+    });
+  </script>
+</body>
+</html>

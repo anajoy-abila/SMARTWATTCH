@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics — SmartWattch</title>
+  <link rel="icon" href="../IMG/logo.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Same palette as the admin console (admin/admin.css)
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { cream: '#eaef9d', lime: '#c1d95c', matcha: '#80b155', forest: '#2c6b3a', pine: '#336a29' },
+            // green-tinted greys used by the admin console
+            slate: { 50: '#f1f5ef', 100: '#e8eee6', 200: '#e1e9de', 300: '#c3cfc6', 400: '#a9b6ad', 500: '#7d8f82', 600: '#53665a', 700: '#223626', 800: '#16211a', 900: '#101911', 950: '#0b120c' },
+            sage: { 50: '#f1f5ef', 100: '#edf3ec', 200: '#e1e9de', 700: '#2c6b3a', 800: '#336a29', 900: '#101911', 950: '#0b120c' }
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-screen flex flex-col pb-12 transition-colors">
+
+  <div id="toast-container" class="fixed top-5 right-5 z-[70] flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- NAVIGATION BAR (same as dashboard) -->
+  <header class="bg-white/80 dark:bg-[#0c140d]/80 backdrop-blur-xl border-b border-black/[0.06] dark:border-white/[0.08] sticky top-0 z-40 transition-colors">
+    <div class="w-full px-4 sm:px-8 py-3 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-3 group">
+        <img src="../IMG/logo.png" alt="SmartWattch Logo" class="h-10 w-auto object-contain">
+        <span class="text-xl font-extrabold tracking-tight text-brand-pine dark:text-brand-lime">SmartWattch</span>
+      </a>
+      <div class="flex items-center gap-4">
+        <a href="index.html" class="hidden sm:flex items-center gap-1.5 text-xs font-bold bg-brand-forest hover:bg-brand-pine text-white px-4 py-2 rounded-xl transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+          Dashboard
+        </a>
+        <div id="btn-theme-toggle" class="theme-switch" title="Toggle Light / Dark Mode">
+          <div class="theme-switch-knob">
+            <svg id="theme-icon-sun" class="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-5 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd"></path></svg>
+            <svg id="theme-icon-moon" class="w-3.5 h-3.5 text-brand-lime hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+          </div>
+        </div>
+        <a href="profile.html" class="flex items-center gap-2.5 pl-3 border-l border-slate-200 dark:border-slate-800 group" title="Account Settings">
+          <div class="w-9 h-9 rounded-full bg-brand-forest text-white flex items-center justify-center font-bold text-sm shadow-sm overflow-hidden" id="nav-avatar-box"><span>U</span></div>
+          <span class="text-sm font-bold text-slate-700 dark:text-slate-200 group-hover:text-brand-matcha transition" id="nav-username">Account</span>
+        </a>
+        <button id="btn-logout" class="p-1.5 text-slate-400 hover:text-rose-500 transition" title="Sign Out">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow w-full px-4 sm:px-8 pt-6 flex flex-col gap-6">
+
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-800 dark:text-white flex items-center gap-2.5">
+          <svg class="w-6 h-6 text-brand-forest dark:text-brand-lime" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 20V10M12 20V4M6 20v-6"></path></svg>
+          Energy Analytics
+        </h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="subtitle">Insights from your recorded usage · estimates, not a bill</p>
+      </div>
+      <span class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-[#edf5ec] dark:bg-emerald-950/60 text-brand-pine dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">Rate: <span id="rate-display">₱—</span>/kWh</span>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="apple-glass p-4 glass-interactive">
+        <div class="flex items-center justify-between text-slate-400 mb-1"><span class="text-[10px] font-bold uppercase tracking-wider">Total Power Draw</span>
+          <svg class="w-3.5 h-3.5 text-brand-forest dark:text-brand-lime" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg></div>
+        <p class="text-2xl font-extrabold text-slate-800 dark:text-white"><span id="m-power">0</span> <span class="text-xs font-semibold text-slate-400">W</span></p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Active appliances combined</p>
+      </div>
+      <div class="apple-glass p-4 glass-interactive">
+        <div class="flex items-center justify-between text-slate-400 mb-1"><span class="text-[10px] font-bold uppercase tracking-wider">Avg Daily Usage</span>
+          <svg class="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg></div>
+        <p class="text-2xl font-extrabold text-slate-800 dark:text-white"><span id="m-avg">0.00</span> <span class="text-xs font-semibold text-slate-400">kWh</span></p>
+        <p class="text-[10px] text-slate-400 mt-0.5" id="m-avg-note">This month, per recorded day</p>
+      </div>
+      <div class="apple-glass p-4 glass-interactive">
+        <div class="flex items-center justify-between text-slate-400 mb-1"><span class="text-[10px] font-bold uppercase tracking-wider">Usage Hours</span>
+          <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+        <p class="text-2xl font-extrabold text-slate-800 dark:text-white"><span id="m-hours">0.0</span> <span class="text-xs font-semibold text-slate-400">hrs</span></p>
+        <p class="text-[10px] text-slate-400 mt-0.5">Recorded this year</p>
+      </div>
+      <div class="apple-glass p-4 glass-interactive">
+        <div class="flex items-center justify-between text-slate-400 mb-1"><span class="text-[10px] font-bold uppercase tracking-wider">Est. Yearly Cost</span>
+          <svg class="w-3.5 h-3.5 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"></path></svg></div>
+        <p class="text-2xl font-extrabold text-slate-800 dark:text-white" id="m-yearly">₱0</p>
+        <p class="text-[10px] text-slate-400 mt-0.5" id="m-yearly-note">Recorded so far this year</p>
+      </div>
+    </div>
+
+    <!-- DISTRIBUTION + COST -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section class="apple-glass p-6">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">Energy Distribution by Appliance <span class="normal-case font-semibold text-slate-400" id="dist-month"></span></h2>
+        <div id="distribution" class="space-y-3.5"></div>
+      </section>
+      <section class="apple-glass p-6">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">Cost Breakdown</h2>
+        <div id="cost" class="space-y-2.5"></div>
+      </section>
+    </div>
+
+    <!-- EFFICIENCY + INSIGHTS -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section class="apple-glass p-6">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">Appliance Power Ranking</h2>
+        <div id="efficiency" class="space-y-2.5"></div>
+      </section>
+      <section class="apple-glass p-6">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">Usage Insights</h2>
+        <div id="insights" class="space-y-3"></div>
+      </section>
+    </div>
+
+    <!-- PROJECTION vs GOAL + SAVINGS -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section class="apple-glass p-6">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">Monthly Projection vs Goal</h2>
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"><span>Current projection</span><span id="proj-val">0 kWh</span></div>
+            <div class="w-full bg-slate-200/60 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden"><div id="proj-bar" class="h-full rounded-full bg-amber-500" style="width:0%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"><span>Monthly goal</span><span id="goal-val">0 kWh</span></div>
+            <div class="w-full bg-slate-200/60 dark:bg-slate-800 h-2.5 rounded-full overflow-hidden"><div id="goal-bar" class="h-full rounded-full bg-[#498428] dark:bg-[#c1d95c]" style="width:0%"></div></div>
+          </div>
+          <p id="proj-status" class="text-xs leading-relaxed p-3 rounded-2xl border"></p>
+          <a href="profile.html" class="inline-block text-xs font-bold text-brand-forest dark:text-brand-lime hover:underline">Change goal →</a>
+        </div>
+      </section>
+
+      <section class="apple-glass p-6">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">Your Savings</h2>
+        <div class="grid grid-cols-2 gap-3.5">
+          <div class="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08]">
+            <p class="text-xl font-extrabold" id="s-goal">₱0.00</p><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">Saved vs goal (this month)</p></div>
+          <div class="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08]">
+            <p class="text-xl font-extrabold" id="s-last">₱0.00</p><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">vs last month (projected)</p></div>
+          <div class="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08]">
+            <p class="text-xl font-extrabold" id="s-total">₱0.00</p><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">Total under goal (past months)</p></div>
+          <div class="p-4 rounded-2xl bg-black/[0.02] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08]">
+            <p class="text-xl font-extrabold" id="s-met">0</p><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">Months goal met</p></div>
+        </div>
+        <p class="text-[10px] text-slate-400 mt-3">Past months are compared against your current monthly goal.</p>
+      </section>
+    </div>
+
+    <!-- HISTORY -->
+    <section class="apple-glass p-6">
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Monthly Consumption History</h2>
+        <span class="text-[10px] text-slate-400">Built automatically from your saved daily records (voided records excluded)</span>
+      </div>
+      <div id="history-chart" class="flex items-end gap-2 h-44 mb-6"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs min-w-[520px]">
+          <thead><tr class="text-left text-[10px] uppercase tracking-wider text-slate-400 border-b border-black/[0.06] dark:border-white/[0.08]">
+            <th class="py-2.5 pr-3">Month</th><th class="py-2.5 pr-3">Usage</th><th class="py-2.5 pr-3">Cost</th><th class="py-2.5 pr-3">Days recorded</th><th class="py-2.5">Status</th></tr></thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+<script src="signout.js"></script>
+<script>
+// Fallback: only runs if signout.js could not be loaded
+if (!window.swConfirmSignOut) (function () {
+  function close() {
+    const bg = document.getElementById('sw-signout');
+    if (bg) bg.remove();
+    document.removeEventListener('keydown', onKey);
+  }
+  function onKey(e) { if (e.key === 'Escape') close(); }
+
+  function signOut() {
+    localStorage.removeItem('smartwattch_token');
+    localStorage.removeItem('smartwattch_user');
+    try { sessionStorage.setItem('smartwattch_signed_out', '1'); } catch (e) {}
+    window.location.href = 'login.html';
+  }
+
+  window.swConfirmSignOut = function () {
+    if (document.getElementById('sw-signout')) return;
+    const bg = document.createElement('div');
+    bg.id = 'sw-signout';
+    bg.className = 'so-bg';
+    bg.innerHTML =
+      '<div class="so-box user-modal" role="dialog" aria-modal="true" aria-labelledby="so-title">' +
+        '<h3 id="so-title">Are you sure you want to sign out?</h3>' +
+        '<p>You’ll be returned to the sign-in page. Any unsaved changes on this screen will be lost.</p>' +
+        '<div class="so-act">' +
+          '<button type="button" class="so-btn ghost" data-stay>Cancel</button>' +
+          '<button type="button" class="so-btn" data-out>Sign out</button>' +
+        '</div>' +
+      '</div>';
+    bg.addEventListener('mousedown', (e) => { if (e.target === bg) close(); });
+    bg.querySelector('[data-stay]').addEventListener('click', close);
+    bg.querySelector('[data-out]').addEventListener('click', signOut);
+    document.body.appendChild(bg);
+    document.addEventListener('keydown', onKey);
+    bg.querySelector('[data-stay]').focus();
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('btn-logout');
+    if (btn) btn.addEventListener('click', (e) => { e.preventDefault(); window.swConfirmSignOut(); });
+  });
+})();
+</script>
+<script>
+(function () {
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const COLORS = ['#498428','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#14b8a6','#ec4899','#80b155'];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const peso = (n, d = 2) => '₱' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date());
+  const monthKey = today.slice(0, 7);
+  const fmtMonth = (k) => MONTHS[Number(k.slice(5, 7)) - 1] + ' ' + k.slice(0, 4);
+  const empty = (msg) => `<p class="text-xs text-slate-400 text-center py-6">${msg}</p>`;
+  const tile = 'p-3.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.04] border border-black/[0.06] dark:border-white/[0.08]';
+
+  // ---- Theme (same keys as the dashboard) ----
+  function applyTheme(dark) {
+    document.documentElement.classList.toggle('dark', dark);
+    $('theme-icon-sun').classList.toggle('hidden', dark);
+    $('theme-icon-moon').classList.toggle('hidden', !dark);
+  }
+  applyTheme(localStorage.getItem('smartwattch_theme') !== 'light'); // dark by default, like the admin console
+  $('btn-theme-toggle').addEventListener('click', () => {
+    const dark = !document.documentElement.classList.contains('dark');
+    localStorage.setItem('smartwattch_theme', dark ? 'dark' : 'light');
+    applyTheme(dark);
+  });
+
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'bg-rose-600 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl pointer-events-auto';
+    t.textContent = msg;
+    $('toast-container').appendChild(t);
+    setTimeout(() => t.remove(), 4000);
+  }
+
+  // ---- Auth (same token as the dashboard) ----
+  const token = localStorage.getItem('smartwattch_token');
+  if (!token) { location.href = 'login.html'; return; }
+  function signOut() {
+    localStorage.removeItem('smartwattch_token');
+    localStorage.removeItem('smartwattch_user');
+    location.href = 'login.html';
+  }
+  // Sign-out confirmation is bound by signout.js.
+
+  let preview = false;
+  // Empty data used when the server isn't running, so the page still opens
+  const EMPTY = { '/dashboard/summary': { powerDraw: 0, todayKwh: 0, monthKwh: 0, yearlyKwh: 0, yearlyCost: 0, totalYearHours: 0, dailyLimitKwh: 10, monthlyGoalKwh: 200, projectedKwh: 0, tips: [] }, '/usage': [], '/appliances': [] };
+
+  async function api(path) {
+    let res;
+    try { res = await fetch('/api' + path, { headers: { Authorization: 'Bearer ' + token } }); } catch (e) { res = null; }
+    if (!res || !(res.headers.get('content-type') || '').includes('application/json')) {
+      preview = true;
+      return EMPTY[path];
+    }
+    if (res.status === 401 || res.status === 403) { signOut(); throw new Error('Session expired'); }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Server error');
+    return data;
+  }
+
+  let user = {};
+  try { user = JSON.parse(localStorage.getItem('smartwattch_user') || '{}'); } catch (e) {}
+  $('nav-username').textContent = user.username || 'Account';
+  $('nav-avatar-box').innerHTML = user.profilePic
+    ? `<img src="${esc(user.profilePic)}" alt="Avatar" class="w-full h-full object-cover">`
+    : `<span>${esc((user.username || 'U').charAt(0).toUpperCase())}</span>`;
+
+  // ---- Load & render ----
+  Promise.all([api('/dashboard/summary'), api('/usage'), api('/appliances'), fetch('/api/rates/current').then((r) => r.json()).catch(() => ({ rate_per_kwh: 11.95 }))])
+    .then(([summary, logs, appliances, rate]) => render(summary, logs.filter((l) => !l.is_voided), appliances, rate))
+    .catch((e) => toast('Failed to load analytics: ' + e.message));
+
+  function render(s, logs, appliances, rate) {
+    const rateVal = parseFloat(rate.rate_per_kwh || 11.95);
+    $('rate-display').textContent = peso(rateVal);
+    const goal = parseFloat(s.monthlyGoalKwh || 200);
+    const dateKey = (l) => String(l.usage_date).slice(0, 10).length === 10 && /^\d{4}-/.test(l.usage_date)
+      ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date(l.usage_date))
+      : String(l.usage_date).slice(0, 10);
+    logs.forEach((l) => { l.d = dateKey(l); l.kwh = parseFloat(l.estimated_kwh); l.cost = parseFloat(l.estimated_cost); l.hrs = parseFloat(l.hours_used); });
+
+    // Summary
+    const monthLogs = logs.filter((l) => l.d.startsWith(monthKey));
+    const monthDays = new Set(monthLogs.map((l) => l.d)).size;
+    const avgDaily = monthDays ? s.monthKwh / monthDays : 0;
+    $('m-power').textContent = Number(s.powerDraw || 0).toLocaleString('en-US');
+    $('m-avg').textContent = avgDaily.toFixed(2);
+    $('m-avg-note').textContent = monthDays ? `This month · ${monthDays} recorded day${monthDays === 1 ? '' : 's'}` : 'No records this month yet';
+    $('m-hours').textContent = Number(s.totalYearHours || 0).toFixed(1);
+    $('m-yearly').textContent = peso(s.yearlyCost, 0);
+    $('m-yearly-note').textContent = `${Number(s.yearlyKwh || 0).toFixed(1)} kWh recorded in ${today.slice(0, 4)}`;
+
+    // Per appliance (this month)
+    const byApp = {};
+    monthLogs.forEach((l) => {
+      const k = l.appliance_name;
+      byApp[k] = byApp[k] || { name: k, kwh: 0, cost: 0, hrs: 0, days: new Set() };
+      byApp[k].kwh += l.kwh; byApp[k].cost += l.cost; byApp[k].hrs += l.hrs; byApp[k].days.add(l.d);
+    });
+    const apps = Object.values(byApp).sort((a, b) => b.kwh - a.kwh);
+    const totalKwh = apps.reduce((t, a) => t + a.kwh, 0);
+    $('dist-month').textContent = '· ' + fmtMonth(monthKey);
+
+    $('distribution').innerHTML = apps.length ? apps.map((a, i) => {
+      const pct = totalKwh ? (a.kwh / totalKwh) * 100 : 0;
+      return `<div>
+        <div class="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+          <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${COLORS[i % 8]}"></span>${esc(a.name)}</span>
+          <span>${a.kwh.toFixed(2)} kWh · ${pct.toFixed(1)}%</span></div>
+        <div class="w-full bg-slate-200/60 dark:bg-slate-800 h-2 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:${COLORS[i % 8]}"></div></div>
+      </div>`;
+    }).join('') : empty('No usage recorded this month yet. Log usage on the dashboard to see distribution.');
+
+    $('cost').innerHTML = apps.length ? apps.map((a) => {
+      const perDay = a.cost / a.days.size;
+      return `<div class="${tile} flex justify-between items-center gap-3">
+        <span class="text-xs font-bold text-slate-800 dark:text-white">${esc(a.name)}</span>
+        <span class="text-right"><span class="block text-xs font-extrabold text-brand-forest dark:text-brand-lime">${peso(a.cost)} this month</span>
+        <span class="block text-[10px] text-slate-400">${peso(perDay)}/recorded day · ~${peso(perDay * 30)}/mo</span></span>
+      </div>`;
+    }).join('') : empty('No cost data this month yet.');
+
+    // Power ranking (active appliances, by wattage)
+    const active = appliances.filter((a) => !a.is_archived).map((a) => ({ ...a, w: parseFloat(a.wattage) })).sort((a, b) => b.w - a.w);
+    $('efficiency').innerHTML = active.length ? active.map((a, i) => {
+      const [cls, lbl] = a.w <= 100 ? ['bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300', 'Low power']
+        : a.w <= 500 ? ['bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300', 'Moderate']
+        : ['bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300', 'High power'];
+      const used = byApp[a.name];
+      return `<div class="${tile} flex items-center gap-3">
+        <span class="w-7 h-7 rounded-xl bg-black/[0.05] dark:bg-white/[0.08] flex items-center justify-center text-xs font-extrabold">${i + 1}</span>
+        <div class="flex-1 min-w-0"><p class="text-xs font-bold text-slate-800 dark:text-white truncate">${esc(a.name)}</p>
+          <p class="text-[10px] text-slate-400">${a.w} W · ${esc(a.category)}${used ? ` · ${(used.hrs / used.days.size).toFixed(1)} hrs/recorded day` : ''}</p></div>
+        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${cls}">${lbl}</span>
+      </div>`;
+    }).join('') : empty('Add appliances on the dashboard to see the ranking.');
+
+    // Insights
+    const ins = [];
+    if (apps.length) ins.push(`<b>${esc(apps[0].name)}</b> is your biggest consumer this month at ${apps[0].kwh.toFixed(2)} kWh (${totalKwh ? ((apps[0].kwh / totalKwh) * 100).toFixed(0) : 0}% of total).`);
+    const highW = active.filter((a) => a.w > 1000);
+    if (highW.length) ins.push(`You have <b>${highW.length} high-wattage appliance${highW.length === 1 ? '' : 's'}</b> (over 1000 W). Shorter run times on these save the most.`);
+    const longUse = apps.filter((a) => a.hrs / a.days.size > 8);
+    if (longUse.length) ins.push(`<b>${longUse.map((a) => esc(a.name)).join(', ')}</b> run${longUse.length === 1 ? 's' : ''} more than 8 hours per recorded day. Check if ${longUse.length === 1 ? 'it' : 'they'} can be scheduled or switched off sooner.`);
+    const pctGoal = goal ? (s.projectedKwh / goal) * 100 : 0;
+    if (monthDays) {
+      if (pctGoal > 100) ins.push(`At this pace you'll be <b>${(pctGoal - 100).toFixed(0)}% over</b> your ${goal} kWh monthly goal.`);
+      else if (pctGoal > 80) ins.push(`You're projected to use <b>${pctGoal.toFixed(0)}%</b> of your monthly goal. Keep an eye on it.`);
+      else ins.push(`Great pace — projected at <b>${pctGoal.toFixed(0)}%</b> of your monthly goal.`);
+    }
+    if (s.todayKwh >= s.dailyLimitKwh) ins.push(`Today's usage (${Number(s.todayKwh).toFixed(2)} kWh) has reached your daily limit of ${s.dailyLimitKwh} kWh.`);
+    (s.tips || []).slice(0, 2).forEach((t) => ins.push(`<b>${esc(t.title)}:</b> ${esc(t.text)}`));
+    $('insights').innerHTML = ins.length ? ins.map((t) => `<div class="${tile} flex gap-3 items-start">
+      <span class="w-7 h-7 rounded-xl bg-[#498428]/10 text-[#498428] dark:text-[#c1d95c] flex items-center justify-center shrink-0">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg></span>
+      <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${t}</p></div>`).join('') : empty('Log usage to get personalised insights.');
+
+    // Projection vs goal
+    const proj = Number(s.projectedKwh || 0);
+    const max = Math.max(proj, goal, 1);
+    $('proj-val').textContent = proj.toFixed(2) + ' kWh';
+    $('goal-val').textContent = goal.toFixed(2) + ' kWh';
+    $('proj-bar').style.width = (proj / max) * 100 + '%';
+    $('goal-bar').style.width = (goal / max) * 100 + '%';
+    const st = $('proj-status');
+    if (!monthDays) {
+      st.textContent = 'No usage recorded this month yet, so there is no projection.';
+      st.className = 'text-xs leading-relaxed p-3 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] text-slate-500';
+    } else if (proj <= goal) {
+      st.innerHTML = `<b>✓ On track.</b> Projected ${(goal - proj).toFixed(2)} kWh under your goal.`;
+      st.className = 'text-xs leading-relaxed p-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200';
+    } else {
+      st.innerHTML = `<b>▲ Over goal.</b> Projected to exceed by ${(proj - goal).toFixed(2)} kWh.`;
+      st.className = 'text-xs leading-relaxed p-3 rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200';
+    }
+
+    // Monthly history (last 12 months that have records)
+    const byMonth = {};
+    logs.forEach((l) => {
+      const k = l.d.slice(0, 7);
+      byMonth[k] = byMonth[k] || { kwh: 0, cost: 0, days: new Set() };
+      byMonth[k].kwh += l.kwh; byMonth[k].cost += l.cost; byMonth[k].days.add(l.d);
+    });
+    const keys = Object.keys(byMonth).sort().reverse().slice(0, 12);
+    const past = keys.filter((k) => k < monthKey);
+
+    // Savings
+    const projCost = proj * rateVal;
+    const vsGoal = monthDays && proj < goal ? (goal - proj) * rateVal : 0;
+    const last = past[0] ? byMonth[past[0]] : null;
+    const vsLast = last ? last.cost - projCost : 0;
+    let totalSaved = 0, met = 0;
+    past.forEach((k) => { if (byMonth[k].kwh <= goal) { met++; totalSaved += (goal - byMonth[k].kwh) * rateVal; } });
+    const setVal = (id, v, txt) => { $(id).textContent = txt; $(id).className = 'text-xl font-extrabold ' + (v > 0 ? 'text-brand-forest dark:text-brand-lime' : v < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-white'); };
+    setVal('s-goal', vsGoal, peso(vsGoal));
+    setVal('s-last', last && monthDays ? vsLast : 0, !last || !monthDays ? '—' : (vsLast >= 0 ? '' : '-') + peso(Math.abs(vsLast)));
+    setVal('s-total', totalSaved, peso(totalSaved));
+    $('s-met').textContent = `${met} of ${past.length}`;
+
+    // History chart + table
+    const chartKeys = keys.slice().reverse();
+    const hMax = Math.max(...chartKeys.map((k) => byMonth[k].kwh), 1);
+    $('history-chart').innerHTML = chartKeys.length ? chartKeys.map((k) => {
+      const m = byMonth[k];
+      const cur = k === monthKey;
+      const color = cur ? 'bg-amber-400' : m.kwh <= goal ? 'bg-[#498428] dark:bg-[#c1d95c]' : 'bg-rose-500';
+      return `<div class="flex-1 flex flex-col items-center gap-1 h-full justify-end min-w-[28px]">
+        <span class="text-[10px] font-bold text-slate-500">${m.kwh.toFixed(1)}</span>
+        <div class="w-full max-w-[44px] rounded-t-lg ${color}" style="height:${Math.max(4, (m.kwh / hMax) * 100)}%"></div>
+        <span class="text-[10px] text-slate-400">${MONTHS[Number(k.slice(5, 7)) - 1]}</span></div>`;
+    }).join('') : `<div class="w-full">${empty('No history yet. Your months appear here automatically once you log usage.')}</div>`;
+
+    $('history-body').innerHTML = keys.length ? keys.map((k) => {
+      const m = byMonth[k];
+      const cur = k === monthKey;
+      const status = cur ? '<span class="text-amber-600 dark:text-amber-400 font-bold">In progress</span>'
+        : m.kwh <= goal ? '<span class="text-emerald-700 dark:text-emerald-300 font-bold">✓ Within goal</span>'
+        : '<span class="text-rose-600 dark:text-rose-400 font-bold">✗ Over goal</span>';
+      return `<tr class="border-b border-black/[0.04] dark:border-white/[0.06]">
+        <td class="py-2.5 pr-3 font-bold text-slate-800 dark:text-white">${fmtMonth(k)}</td>
+        <td class="py-2.5 pr-3">${m.kwh.toFixed(2)} kWh</td>
+        <td class="py-2.5 pr-3">${peso(m.cost)}</td>
+        <td class="py-2.5 pr-3">${m.days.size}</td>
+        <td class="py-2.5">${status}</td></tr>`;
+    }).join('') : '<tr><td colspan="5" class="py-6 text-center text-slate-400">No records yet</td></tr>';
+  }
+})();
+</script>
+</body>
+</html>

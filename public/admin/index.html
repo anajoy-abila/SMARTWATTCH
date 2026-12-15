@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="theme.js"></script>
+  <title>SmartWattch Admin — Dashboard</title>
+  <link rel="icon" href="../IMG/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="sw" id="app">
+  <header class="top" id="top"></header>
+  <div class="layout">
+    <aside class="side"><nav class="card nav" id="nav" aria-label="Admin modules"></nav></aside>
+    <main class="main dash">
+      <div class="rowx" style="align-items:flex-end">
+        <div class="stack" style="gap:6px">
+          <h1 class="h1">Admin overview</h1>
+          <p class="sub" id="dateLine">Operational status of SmartWattch</p>
+        </div>
+        <a class="btn ghost" href="audit.html">Open audit logs</a>
+      </div>
+
+      <!-- Key cards: each one opens its own page -->
+      <section class="stats" aria-label="Summary">
+        <a class="stat" href="users.html">
+          <div class="stat-h"><span class="stat-t">Registered Users</span><span class="stat-go" data-ic="arrow"></span></div>
+          <div class="stat-n" id="sUsers">—</div>
+          <div class="stat-c"><b id="sUsersChip">0</b><span id="sUsersCap">active accounts</span></div>
+        </a>
+        <a class="stat" href="achievements.html">
+          <div class="stat-h"><span class="stat-t">Achievements</span><span class="stat-go" data-ic="arrow"></span></div>
+          <div class="stat-n" id="sAch">—</div>
+          <div class="stat-c"><b id="sAchChip">0</b><span id="sAchCap">badges awarded</span></div>
+        </a>
+        <a class="stat" href="rates.html">
+          <div class="stat-h"><span class="stat-t">Meralco Rate</span><span class="stat-go" data-ic="arrow"></span></div>
+          <div class="stat-n"><span id="sRate">—</span><small>/kWh</small></div>
+          <div class="stat-c"><b id="sRateChip">—</b><span id="sRateCap">No rate recorded yet</span></div>
+        </a>
+        <a class="stat" href="audit.html">
+          <div class="stat-h"><span class="stat-t">Audit Logs</span><span class="stat-go" data-ic="arrow"></span></div>
+          <div class="stat-n" id="sAudit">—</div>
+          <div class="stat-c"><b id="sAuditChip">All</b><span id="sAuditCap">entries</span></div>
+        </a>
+      </section>
+
+      <!-- Recent activity and badges side by side -->
+      <section class="split">
+        <article class="card panel">
+          <div class="panel-h">
+            <h2 class="h2">Recent activity</h2>
+            <a href="audit.html" class="link">View all →</a>
+          </div>
+          <div class="chips" id="filters"></div>
+          <div class="feed" id="feed"></div>
+        </article>
+
+        <article class="card panel">
+          <div class="panel-h">
+            <h2 class="h2">Badges awarded</h2>
+            <span class="sub" style="font-size:12px">Aggregate counts only</span>
+          </div>
+          <div class="awards" id="awards"></div>
+          <a href="achievements.html" class="link panel-f">Manage achievements →</a>
+        </article>
+      </section>
+    </main>
+  </div>
+</div>
+<script src="admin.js"></script>
+<script src="signout.js"></script>
+<script>
+  const MOD = {
+    Account: ['c-info', 'user'], Achievement: ['c-ok', 'medal'], Rate: ['c-warn', 'bolt'], Recommendation: ['c-ok', 'leaf']
+  };
+  let activity = [];
+  let filter = 'all';
+
+  document.querySelectorAll('[data-ic]').forEach((el) => { el.innerHTML = SW.svg(el.dataset.ic); });
+
+  function renderFeed() {
+    // Latest 6 only; the full list is in Audit Logs
+    const shown = (filter === 'all' ? activity : activity.filter((a) => a.module === filter)).slice(0, 6);
+    const f = [['all', 'All'], ['Account', 'Accounts'], ['Achievement', 'Achievements'], ['Rate', 'Rates'], ['Recommendation', 'Tips']];
+    document.getElementById('filters').innerHTML = f.map(([k, l]) => `<button class="fchip ${filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+    document.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filter = b.dataset.f; renderFeed(); });
+
+    const feed = document.getElementById('feed');
+    if (!shown.length) { feed.innerHTML = '<p class="sub empty">No activity recorded yet.</p>'; return; }
+    feed.innerHTML = shown.map((a) => {
+      const failed = a.outcome !== 'SUCCESS';
+      const [cls, ic] = failed ? [a.outcome === 'FLAGGED' ? 'c-warn' : 'c-bad', 'warn'] : (MOD[a.module] || ['c-info', 'doc']);
+      const text = `${a.actor_name || 'System'} · ${a.action}${a.record_label ? ' — ' + a.record_label : ''}`;
+      const meta = [SW.fmtTs(a.ts), a.change_summary, a.reason ? 'Reason: ' + a.reason : ''].filter(Boolean).join(' · ');
+      return `<div class="fi">
+        <span class="fdot ${cls}">${SW.svg(ic)}</span>
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+          <div style="font-size:14px;font-weight:600;line-height:1.4">${SW.esc(text)}</div>
+          <div class="sub" style="font-size:12.5px">${SW.esc(meta)}</div>
+        </div>
+        <span class="chip ${cls}">${SW.esc(a.module)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  (async () => {
+    await SW.initShell('dashboard');
+    const today = SW.todayManila();
+    const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', weekday: 'short' }).format(new Date());
+    document.getElementById('dateLine').textContent = `Operational status of SmartWattch · ${wd}, ${SW.fmtDate(today)} · Asia/Manila`;
+
+    let d;
+    try { d = await SW.api('/dashboard'); } catch (e) { return SW.toast(e.message, true); }
+
+    const $ = (id) => document.getElementById(id);
+
+    // Key card 1 — Registered users
+    const u = d.users;
+    $('sUsers').textContent = SW.num(u.total);
+    $('sUsersChip').textContent = SW.num(u.active);
+    $('sUsersCap').textContent = `active · ${SW.num(u.inactive)} inactive`;
+
+    // Key card 2 — Achievements
+    $('sAch').textContent = SW.num(d.achievements.active);
+    $('sAchChip').textContent = SW.num(d.achievements.awarded);
+    $('sAchCap').textContent = d.achievements.awarded === 1 ? 'badge awarded to users' : 'badges awarded to users';
+    const max = Math.max(1, ...d.achievements.awards.map((a) => a.earned));
+    document.getElementById('awards').innerHTML = d.achievements.awards.length ? d.achievements.awards.map((a) => `
+      <div class="award">
+        <div class="kv" style="font-size:13.5px"><b style="text-align:left">${SW.esc(a.title)}${a.active ? '' : ' <span class="chip c-off">Inactive</span>'}</b><span>${SW.num(a.earned)} ${a.earned === 1 ? 'user' : 'users'}</span></div>
+        <div class="bar" role="img" aria-label="${SW.esc(a.title)}: ${a.earned} users"><i class="fill" style="width:${Math.round((a.earned / max) * 100)}%"></i></div>
+      </div>`).join('') : '<p class="sub">No achievements defined yet.</p>';
+
+    // Key card 3 — Meralco rate
+    if (d.rate) {
+      $('sRate').textContent = SW.peso(d.rate.rate);
+      $('sRateChip').textContent = 'Active';
+      $('sRateCap').textContent = 'since ' + SW.fmtShort(d.rate.start);
+    }
+    if (d.nextRate) {
+      $('sRateChip').textContent = 'Next';
+      $('sRateCap').textContent = `${SW.peso(d.nextRate.rate)} from ${SW.fmtShort(d.nextRate.start)}`;
+    }
+
+    // Key card 4 — Audit log total from the same endpoint as the Audit Logs page
+    try {
+      const all = await SW.api('/audit');
+      $('sAudit').textContent = SW.num(all.total);
+    } catch (e) {
+      SW.toast(e.message, true);
+    }
+
+    activity = d.activity;
+    renderFeed();
+  })();
+</script>
+</body>
+</html>

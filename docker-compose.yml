@@ -1,0 +1,27 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: smartwattch-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: SmartWattch123!
+      MYSQL_DATABASE: smartwattch_db
+      TZ: Asia/Manila
+    ports:
+      - "3307:3306"
+    volumes:
+      - smartwattch_data:/var/lib/mysql
+
+  meralco-ph:
+    # Official image + SmartWattch download fix (see docker/meralco/Dockerfile)
+    build: ./docker/meralco
+    image: smartwattch-meralco-ph:patched
+    container_name: smartwattch-meralco-api
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Manila
+    ports:
+      - "127.0.0.1:5000:5000"
+
+volumes:
+  smartwattch_data:

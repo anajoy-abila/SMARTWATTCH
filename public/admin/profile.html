@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="theme.js"></script>
+  <title>SmartWattch Admin — Profile</title>
+  <link rel="icon" href="../IMG/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="sw" id="app">
+  <header class="top" id="top"></header>
+  
+  <!-- Main Layout: 2-Column Grid matching the width and layout of your other admin modules -->
+  <main class="layout col" style="display:grid; align-items:start; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); max-width:1200px; margin-left:auto; margin-right:auto;">
+    
+    <!-- Page Header Banner span across grid -->
+    <div class="stack" style="grid-column: 1 / -1; gap:6px; margin-bottom: 4px;">
+      <h1 class="h1">Admin Profile & Permissions</h1>
+      <p class="sub">Manage your administrator account credentials, review security role metadata, and track administrative metadata.</p>
+    </div>
+
+    <!-- LEFT COLUMN: Personal Info & Avatar -->
+    <div class="stack" style="gap:20px">
+      
+      <!-- Personal Information Card -->
+      <section class="card stack" style="gap:18px">
+        <div class="rowx">
+          <h2 class="h2">Personal Information</h2>
+          <span class="chip c-ok">Super Admin</span>
+        </div>
+
+        <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap; padding-bottom: 6px; border-bottom: 1px solid var(--line);">
+          <div class="stack avwrap" style="width:72px; height:72px;">
+            <div class="avatar" id="avNode" style="width:72px; height:72px; font-size:24px;"></div>
+            <button class="cam" id="avBtn" aria-label="Change photo" style="width:34px; height:34px; right:-2px; bottom:-2px;"></button>
+            <input type="file" id="avFile" class="vh" accept="image/png,image/jpeg,image/webp,image/gif">
+          </div>
+          <div class="stack" style="gap:4px; flex:1">
+            <b id="profileNameDisplay" style="font-size:18px; font-weight:800">Admin</b>
+            <span class="sub" style="font-size:13px">System Administrator Account</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Username</label>
+          <input type="text" class="inp" id="fUser" disabled>
+          <span class="sub" style="font-size:11.5px">Usernames cannot be changed after registration.</span>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="fName">Display Name</label>
+          <input type="text" class="inp" id="fName" maxlength="40" placeholder="Enter display name">
+        </div>
+
+        <span class="err" id="infoErr" hidden></span>
+        
+        <div style="display:flex; justify-content:flex-end; padding-top:4px">
+          <!-- BACKEND: PUT /api/admin/profile -->
+          <button class="btn" id="infoSave" disabled>Save Changes</button>
+        </div>
+      </section>
+
+      <!-- Account Security Metadata Card -->
+      <section class="card stack" style="gap:14px">
+        <h2 class="h2">Security & Access Metadata</h2>
+        <div class="stack" style="gap:10px; font-size:13px">
+          <div class="kv"><span>Assigned Role</span><b class="chip c-info">System Administrator</b></div>
+          <div class="kv"><span>Account Created</span><b class="mono" id="metaCreated">—</b></div>
+          <div class="kv"><span>Last Sign-in Date</span><b class="mono" id="metaLastLogin">—</b></div>
+          <div class="kv"><span>Session Access</span><b style="color:var(--mint)">Signed-in token, ends on sign out</b></div>
+        </div>
+        <div class="note" style="margin-top:6px">
+          <span data-ic="info"></span>
+          <span>Passwords must be at least 8 characters with uppercase, lowercase, a number and a special character.</span>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT COLUMN: Security & Password Management -->
+    <div class="stack" style="gap:20px">
+      
+      <!-- Change Password Card -->
+      <section class="card stack" style="gap:18px">
+        <div class="rowx">
+          <h2 class="h2">Change Password</h2>
+          <span class="chip c-warn">Secured</span>
+        </div>
+        <p class="sub" style="font-size:13px">Passwords must be at least 8 characters long and contain mixed casing and numbers.</p>
+
+        <div class="field">
+          <label class="lbl" for="p1">Current Password</label>
+          <input type="password" class="inp" id="p1" placeholder="Enter current password">
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="p2">New Password</label>
+          <input type="password" class="inp" id="p2" placeholder="Enter new password">
+          <span class="sub" style="font-size:12px">Minimum 8 characters.</span>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="p3">Confirm New Password</label>
+          <input type="password" class="inp" id="p3" placeholder="Re-enter new password">
+        </div>
+
+        <span class="err" id="passErr" hidden></span>
+
+        <div style="display:flex; justify-content:flex-end; padding-top:4px">
+          <!-- BACKEND: PUT /api/admin/profile/password -->
+          <button class="btn" id="passSave" disabled>Update Password</button>
+        </div>
+      </section>
+
+      <!-- Administrative Activity Summary Card -->
+      <section class="card stack" style="gap:14px">
+        <h2 class="h2">Recent Administrative Session</h2>
+        <div class="stack" style="gap:10px; font-size:13px">
+          <div class="kv"><span>Session IP Address</span><b class="mono" id="metaIp">—</b></div>
+          <div class="kv"><span>Time Zone</span><b class="mono">Asia/Manila</b></div>
+          <div class="kv"><span>Audit Logging</span><b style="color:var(--mint)">Active & Immutable</b></div>
+        </div>
+        <div class="note" style="margin-top:6px">
+          <span>All profile adjustments, rate overrides, and user access changes are permanently logged to the system audit trail.</span>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+</div>
+
+<script src="admin.js"></script>
+<script src="signout.js"></script>
+<script>
+  let me;
+  let newPic = null;
+
+  // Render icons securely
+  document.querySelectorAll('[data-ic]').forEach(el => {
+    el.innerHTML = SW.svg(el.dataset.ic);
+  });
+
+  function renderAv() {
+    const av = document.getElementById('avNode');
+    if (newPic || me.profilePic) {
+      av.innerHTML = `<img src="${SW.esc(newPic || me.profilePic)}" alt="">`;
+    } else {
+      av.textContent = SW.esc(SW.initials(me.displayName));
+    }
+    const nameDisp = document.getElementById('profileNameDisplay');
+    if (nameDisp) nameDisp.textContent = me.displayName || me.username;
+  }
+
+  function checkInfo() {
+    const n = document.getElementById('fName').value.trim();
+    document.getElementById('infoSave').disabled = !n || (n === me.displayName && !newPic);
+  }
+
+  function checkPass() {
+    const p1 = document.getElementById('p1').value;
+    const p2 = document.getElementById('p2').value;
+    const p3 = document.getElementById('p3').value;
+    document.getElementById('passSave').disabled = !p1 || p2.length < 8 || p2 !== p3;
+  }
+
+  document.getElementById('avBtn').onclick = () => document.getElementById('avFile').click();
+  document.getElementById('avFile').onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      newPic = await SW.resizeImage(f);
+      renderAv();
+      checkInfo();
+    } catch (err) {
+      SW.toast(err.message, true);
+    }
+  };
+
+  document.getElementById('fName').addEventListener('input', checkInfo);
+  ['#p1', '#p2', '#p3'].forEach(s => document.querySelector(s).addEventListener('input', checkPass));
+
+  // BACKEND: API Endpoint PUT /api/admin/profile
+  document.getElementById('infoSave').onclick = () => SW.busy(document.getElementById('infoSave'), 'Saving…', async () => {
+    const displayName = document.getElementById('fName').value.trim();
+    const body = { displayName };
+    if (newPic) body.profilePic = newPic;
+    try {
+      const res = await SW.api('/profile', { method: 'PUT', body });
+      me.displayName = displayName;
+      if (newPic) me.profilePic = newPic;
+      newPic = null;
+      SW.setMe(me);
+      renderAv();
+      checkInfo();
+      SW.toast(res.message);
+      document.getElementById('infoErr').hidden = true;
+    } catch (e) {
+      const err = document.getElementById('infoErr');
+      err.textContent = e.message;
+      err.hidden = false;
+    }
+  });
+
+  // BACKEND: API Endpoint PUT /api/admin/profile/password
+  document.getElementById('passSave').onclick = () => SW.busy(document.getElementById('passSave'), 'Updating…', async () => {
+    try {
+      const res = await SW.api('/profile/password', {
+        method: 'PUT',
+        body: { current: document.getElementById('p1').value, new: document.getElementById('p2').value }
+      });
+      ['p1', 'p2', 'p3'].forEach(id => document.getElementById(id).value = '');
+      checkPass();
+      SW.toast(res.message);
+      document.getElementById('passErr').hidden = true;
+    } catch (e) {
+      const err = document.getElementById('passErr');
+      err.textContent = e.message;
+      err.hidden = false;
+    }
+  });
+
+  // BACKEND: API Endpoint GET /api/admin/me
+  SW.initShell('profile', { profileMode: true }).then(data => {
+    me = data || { username: 'admin', displayName: 'System Administrator', profilePic: null };
+    document.getElementById('fUser').value = me.username;
+    document.getElementById('fName').value = me.displayName || me.username;
+    const showDate = (v) => (v ? SW.fmtDate(v) : '—');
+    document.getElementById('metaCreated').textContent = showDate(me.createdAt);
+    document.getElementById('metaLastLogin').textContent = showDate(me.lastLoginDate);
+    const ip = me.sessionIp || '';
+    document.getElementById('metaIp').textContent = ip ? (/^(127\.0\.0\.1|::1)$/.test(ip) ? `${ip} (Localhost)` : ip) : '—';
+    renderAv();
+  });
+</script>
+</body>
+</html>

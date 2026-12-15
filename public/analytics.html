@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics - SmartWattch</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="dashboard">
+    <header class="dashboard-header">
+      <div class="logo">
+        <img src="IMG/logo.png" alt="SmartWattch Logo" class="logo-img">
+        <img src="IMG/halaman2.png" alt="SmartWattch" class="logo-text-img">
+      </div>
+      <div class="header-right">
+        <a href="profile.html" class="user-profile-link">
+          <div class="header-avatar" id="header-avatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          </div>
+          <span id="user-display"></span>
+        </a>
+        <button type="button" class="dark-mode-btn" id="dark-mode-btn" title="Toggle dark mode">
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+        <a href="index.html" class="back-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>Dashboard</a>
+        <button type="button" id="logout-btn" class="logout-btn-header">Sign Out</button>
+      </div>
+    </header>
+    <main class="analytics-main">
+      <div class="analytics-header-section">
+        <h1 class="analytics-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg>Energy Analytics</h1>
+        <p class="analytics-subtitle">Detailed insights into your energy consumption patterns</p>
+      </div>
+      <div class="analytics-grid">
+        <div class="analytics-summary">
+          <div class="summary-card"><div class="summary-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></div><div class="summary-info"><span class="summary-value" id="total-power">0 W</span><span class="summary-label">Total Power Draw</span></div></div>
+          <div class="summary-card"><div class="summary-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div><div class="summary-info"><span class="summary-value" id="avg-daily">0 kWh</span><span class="summary-label">Avg Daily Usage</span></div></div>
+          <div class="summary-card"><div class="summary-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></div><div class="summary-info"><span class="summary-value" id="total-hours">0 hrs</span><span class="summary-label">Total Usage Hours</span></div></div>
+          <div class="summary-card"><div class="summary-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></div><div class="summary-info"><span class="summary-value" id="yearly-cost">₱0</span><span class="summary-label">Est. Yearly Cost</span></div></div>
+        </div>
+        <div class="analytics-charts">
+          <div class="card chart-card"><h2>Energy Distribution by Appliance</h2><div class="chart-container" id="distribution-chart"><div class="no-data">Add appliances to see distribution</div></div></div>
+          <div class="card chart-card"><h2>Cost Breakdown</h2><div class="cost-breakdown" id="cost-breakdown"><div class="no-data">Add appliances to see cost breakdown</div></div></div>
+        </div>
+        <div class="analytics-details">
+          <div class="card"><h2>Appliance Efficiency Ranking</h2><div class="efficiency-list" id="efficiency-list"><div class="no-data">Add appliances to see efficiency ranking</div></div></div>
+          <div class="card"><h2>Usage Insights</h2><div class="insights-list" id="insights-list"><div class="insight-item"><div class="insight-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2v1M12 8a4 4 0 0 0-4 4c0 1.5.8 2.8 2 3.4V18h4v-2.6c1.2-.6 2-1.9 2-3.4a4 4 0 0 0-4-4z"/></svg></div><div class="insight-text">Add appliances to get personalized energy saving tips</div></div></div></div>
+        </div>
+        <div class="card comparison-card">
+          <h2>Monthly Projection vs Goal</h2>
+          <div class="comparison-content" id="comparison-content">
+            <div class="comparison-bar-container"><div class="comparison-labels"><span>Current Projection</span><span id="projection-value">0 kWh</span></div><div class="comparison-bar"><div class="comparison-fill projection" id="projection-bar"></div></div></div>
+            <div class="comparison-bar-container"><div class="comparison-labels"><span>Monthly Goal</span><span id="goal-value">Not set</span></div><div class="comparison-bar"><div class="comparison-fill goal" id="goal-bar"></div></div></div>
+            <div class="comparison-status" id="comparison-status"></div>
+          </div>
+        </div>
+        <div class="card savings-card">
+          <div class="savings-header"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>Your Savings</h2></div>
+          <div class="savings-grid">
+            <div class="savings-item"><div class="savings-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg></div><div class="savings-info"><span class="savings-value" id="savings-vs-goal">₱0.00</span><span class="savings-label">Saved vs Goal (Monthly)</span></div></div>
+            <div class="savings-item"><div class="savings-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div><div class="savings-info"><span class="savings-value" id="savings-vs-last">₱0.00</span><span class="savings-label">Saved vs Last Month</span></div></div>
+            <div class="savings-item"><div class="savings-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg></div><div class="savings-info"><span class="savings-value" id="total-savings">₱0.00</span><span class="savings-label">Total Savings (All Time)</span></div></div>
+            <div class="savings-item"><div class="savings-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M8 12l3 3 5-6"></path></svg></div><div class="savings-info"><span class="savings-value" id="goals-met">0</span><span class="savings-label">Months Goal Met</span></div></div>
+          </div>
+        </div>
+        <div class="card history-card">
+          <div class="history-header"><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>Monthly Consumption History</h2><button type="button" id="record-month-btn" class="record-btn">Record This Month</button></div>
+          <div class="history-chart" id="history-chart"><div class="no-data">No history recorded yet. Click "Record This Month" to start tracking.</div></div>
+          <div class="history-table-container">
+            <table class="history-table" id="history-table"><thead><tr><th>Month</th><th>Usage (kWh)</th><th>Cost</th><th>Goal</th><th>Status</th></tr></thead><tbody id="history-tbody"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+  (function() {
+    var currentUser = localStorage.getItem('smartwatts_user');
+    if (!currentUser) { window.location.href = 'login.html'; return; }
+    var userKey = function(key) { return 'smartwatts_' + currentUser + '_' + key; };
+    var $ = function(id) { return document.getElementById(id); };
+    if (localStorage.getItem('smartwatts_dark') === 'true') document.body.classList.add('dark-mode');
+    $('user-display').textContent = currentUser;
+    var profilePic = localStorage.getItem(userKey('profile_pic'));
+    var headerAvatar = $('header-avatar');
+    if (profilePic && headerAvatar) { headerAvatar.innerHTML = '<img src="' + profilePic + '" alt="Profile">'; headerAvatar.classList.add('has-image'); }
+    $('dark-mode-btn').addEventListener('click', function() { document.body.classList.toggle('dark-mode'); localStorage.setItem('smartwatts_dark', document.body.classList.contains('dark-mode')); });
+    $('logout-btn').addEventListener('click', function() { localStorage.removeItem('smartwatts_user'); window.location.href = 'login.html'; });
+
+    var appliances = JSON.parse(localStorage.getItem(userKey('appliances')) || '[]');
+    var rate = parseFloat(localStorage.getItem(userKey('rate'))) || 11.50;
+    var energyGoal = parseFloat(localStorage.getItem(userKey('energy_goal'))) || 0;
+    var colors = ['#007aff', '#34c759', '#ff9500', '#ff3b30', '#5856d6', '#af52de', '#00c7be', '#ff2d55'];
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function formatWh(wh) { return wh >= 1000 ? (wh / 1000).toFixed(2) + ' kWh' : wh.toFixed(1) + ' Wh'; }
+    function getHistory() { return JSON.parse(localStorage.getItem(userKey('monthly_history')) || '[]'); }
+    function saveHistory(h) { localStorage.setItem(userKey('monthly_history'), JSON.stringify(h)); }
+    function getMonthKey() { var n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); }
+    function formatMonth(k) { var p = k.split('-'); return months[parseInt(p[1]) - 1] + ' ' + p[0]; }
+
+    function updateAnalytics() {
+      var totalW = 0, totalWh = 0, totalHours = 0;
+      for (var i = 0; i < appliances.length; i++) { totalW += appliances[i].watts; totalWh += appliances[i].watts * appliances[i].hours; totalHours += appliances[i].hours; }
+      var dKwh = totalWh / 1000, mKwh = dKwh * 30, yKwh = dKwh * 365;
+      $('total-power').textContent = totalW + ' W';
+      $('avg-daily').textContent = dKwh.toFixed(2) + ' kWh';
+      $('total-hours').textContent = totalHours.toFixed(1) + ' hrs';
+      $('yearly-cost').textContent = '₱' + (yKwh * rate).toFixed(0);
+      updateDistribution(totalWh); updateCost(); updateEfficiency(); updateInsights(dKwh); updateComparison(mKwh);
+    }
+
+    function updateDistribution(totalWh) {
+      var c = $('distribution-chart');
+      if (!appliances.length) { c.innerHTML = '<div class="no-data">Add appliances to see distribution</div>'; return; }
+      var sorted = appliances.slice().sort(function(a, b) { return (b.watts * b.hours) - (a.watts * a.hours); });
+      var html = '<div class="donut-chart"><div class="donut-legend">';
+      for (var i = 0; i < sorted.length; i++) { var wh = sorted[i].watts * sorted[i].hours, pct = totalWh > 0 ? ((wh / totalWh) * 100).toFixed(1) : 0; html += '<div class="legend-item"><span class="legend-color" style="background:' + colors[i % 8] + '"></span><span class="legend-name">' + sorted[i].name + '</span><span class="legend-value">' + pct + '%</span></div>'; }
+      html += '</div><div class="bar-chart">';
+      for (var j = 0; j < sorted.length; j++) { var appWh = sorted[j].watts * sorted[j].hours, percent = totalWh > 0 ? (appWh / totalWh) * 100 : 0; html += '<div class="bar-item"><div class="bar-label">' + sorted[j].name + '</div><div class="bar-track"><div class="bar-fill" style="width:' + percent + '%;background:' + colors[j % 8] + '"></div></div><div class="bar-value">' + formatWh(appWh) + '</div></div>'; }
+      c.innerHTML = html + '</div></div>';
+    }
+
+    function updateCost() {
+      var c = $('cost-breakdown');
+      if (!appliances.length) { c.innerHTML = '<div class="no-data">Add appliances to see cost breakdown</div>'; return; }
+      var sorted = appliances.slice().sort(function(a, b) { return (b.watts * b.hours) - (a.watts * a.hours); });
+      var html = '<div class="cost-list">';
+      for (var i = 0; i < sorted.length; i++) { var d = (sorted[i].watts * sorted[i].hours / 1000) * rate; html += '<div class="cost-item"><div class="cost-item-name">' + sorted[i].name + '</div><div class="cost-item-details"><span class="cost-daily">₱' + d.toFixed(2) + '/day</span><span class="cost-monthly">₱' + (d * 30).toFixed(2) + '/mo</span></div></div>'; }
+      c.innerHTML = html + '</div>';
+    }
+
+    function updateEfficiency() {
+      var c = $('efficiency-list');
+      if (!appliances.length) { c.innerHTML = '<div class="no-data">Add appliances to see efficiency ranking</div>'; return; }
+      var sorted = appliances.slice().sort(function(a, b) { return a.watts - b.watts; });
+      var html = '';
+      for (var i = 0; i < sorted.length; i++) { var w = sorted[i].watts, cls = w <= 100 ? 'efficient' : w <= 500 ? 'moderate' : 'high', lbl = w <= 100 ? 'Low Power' : w <= 500 ? 'Moderate' : 'High Power'; html += '<div class="efficiency-item"><div class="efficiency-rank">' + (i + 1) + '</div><div class="efficiency-info"><div class="efficiency-name">' + sorted[i].name + '</div><div class="efficiency-watts">' + w + 'W × ' + sorted[i].hours + ' hrs/day</div></div><div class="efficiency-badge ' + cls + '">' + lbl + '</div></div>'; }
+      c.innerHTML = html;
+    }
+
+    function updateInsights(dKwh) {
+      var c = $('insights-list'), ins = [];
+      if (!appliances.length) { c.innerHTML = '<div class="insight-item"><div class="insight-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2v1M12 8a4 4 0 0 0-4 4c0 1.5.8 2.8 2 3.4V18h4v-2.6c1.2-.6 2-1.9 2-3.4a4 4 0 0 0-4-4z"/></svg></div><div class="insight-text">Add appliances to get personalized energy saving tips</div></div>'; return; }
+      var highest = appliances.reduce(function(m, a) { return (a.watts * a.hours > m.watts * m.hours) ? a : m; }, appliances[0]);
+      ins.push({ i: '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>', t: '<strong>' + highest.name + '</strong> is your biggest energy consumer at ' + formatWh(highest.watts * highest.hours) + ' per day.' });
+      var highW = appliances.filter(function(a) { return a.watts > 1000; });
+      if (highW.length) ins.push({ i: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>', t: 'You have <strong>' + highW.length + ' high-wattage appliance(s)</strong> (>1000W). Consider using them during off-peak hours.' });
+      if (energyGoal > 0) { var pct = (dKwh * 30 / energyGoal) * 100; if (pct > 100) ins.push({ i: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>', t: 'You\'re <strong>' + (pct - 100).toFixed(0) + '% over</strong> your monthly goal. Try reducing usage on high-power appliances.' }); else if (pct > 80) ins.push({ i: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3v18h18v-2H5V3H3zm14 4h2v10h-2V7zm-4 3h2v7h-2v-7zm-4 2h2v5H9v-5z"/></svg>', t: 'You\'ve used <strong>' + pct.toFixed(0) + '%</strong> of your monthly goal. Keep monitoring your usage!' }); else ins.push({ i: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm-2 15l-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8l-9 9z"/></svg>', t: 'Great job! You\'re at <strong>' + pct.toFixed(0) + '%</strong> of your monthly goal.' }); }
+      else ins.push({ i: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>', t: 'Set a monthly energy goal to track your progress and save money!' });
+      var longU = appliances.filter(function(a) { return a.hours > 8; });
+      if (longU.length) ins.push({ i: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm0 18c-4.4 0-8-3.6-8-8s3.6-8 8-8 8 3.6 8 8-3.6 8-8 8zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z"/></svg>', t: '<strong>' + longU.length + ' appliance(s)</strong> run more than 8 hours daily. Check if they can be optimized.' });
+      var html = '';
+      for (var k = 0; k < ins.length; k++) html += '<div class="insight-item"><div class="insight-icon">' + ins[k].i + '</div><div class="insight-text">' + ins[k].t + '</div></div>';
+      c.innerHTML = html;
+    }
+
+    function updateComparison(mKwh) {
+      $('projection-value').textContent = mKwh.toFixed(2) + ' kWh';
+      if (energyGoal > 0) {
+        $('goal-value').textContent = energyGoal + ' kWh';
+        var max = Math.max(mKwh, energyGoal);
+        $('projection-bar').style.width = (mKwh / max) * 100 + '%';
+        $('goal-bar').style.width = (energyGoal / max) * 100 + '%';
+        var s = $('comparison-status');
+        if (mKwh <= energyGoal) { s.innerHTML = '<span class="status-good">✓ On track!</span> You\'re projected to be ' + (energyGoal - mKwh).toFixed(2) + ' kWh under your goal.'; s.className = 'comparison-status good'; }
+        else { s.innerHTML = '<span class="status-bad">▲ Over goal!</span> You\'re projected to exceed by ' + (mKwh - energyGoal).toFixed(2) + ' kWh.'; s.className = 'comparison-status bad'; }
+      } else { $('goal-value').textContent = 'Not set'; $('projection-bar').style.width = '50%'; $('goal-bar').style.width = '0%'; $('comparison-status').innerHTML = 'Set a monthly goal on the dashboard to compare your usage.'; $('comparison-status').className = 'comparison-status'; }
+    }
+
+    function recordMonth() {
+      var totalWh = 0;
+      for (var i = 0; i < appliances.length; i++) totalWh += appliances[i].watts * appliances[i].hours;
+      var mKwh = (totalWh / 1000) * 30, mCost = mKwh * rate, key = getMonthKey(), history = getHistory(), idx = -1;
+      for (var j = 0; j < history.length; j++) if (history[j].month === key) { idx = j; break; }
+      var rec = { month: key, kwh: mKwh, cost: mCost, goal: energyGoal, goalMet: energyGoal > 0 ? mKwh <= energyGoal : null, recordedAt: new Date().toISOString() };
+      if (idx >= 0) history[idx] = rec; else history.push(rec);
+      history.sort(function(a, b) { return b.month.localeCompare(a.month); });
+      saveHistory(history); updateHistory(); updateSavings(); alert('Month recorded successfully!');
+    }
+
+    function updateHistory() {
+      var history = getHistory(), chart = $('history-chart'), tbody = $('history-tbody');
+      if (!history.length) { chart.innerHTML = '<div class="no-data">No history recorded yet. Click "Record This Month" to start tracking.</div>'; tbody.innerHTML = '<tr><td colspan="5" class="no-data">No records yet</td></tr>'; return; }
+      var data = history.slice(0, 12).reverse(), max = Math.max.apply(null, data.map(function(h) { return h.kwh; }));
+      var html = '<div class="history-bars">';
+      for (var i = 0; i < data.length; i++) { var h = data[i], pct = max > 0 ? (h.kwh / max) * 100 : 0, cls = h.goalMet === true ? 'goal-met' : h.goalMet === false ? 'goal-missed' : ''; html += '<div class="history-bar-item"><div class="history-bar-value">' + h.kwh.toFixed(1) + '</div><div class="history-bar-track"><div class="history-bar-fill ' + cls + '" style="height:' + pct + '%"></div></div><div class="history-bar-label">' + formatMonth(h.month).split(' ')[0] + '</div></div>'; }
+      chart.innerHTML = html + '</div>';
+      var thtml = '';
+      for (var j = 0; j < history.length; j++) { var r = history[j], sc = r.goalMet === true ? 'status-met' : r.goalMet === false ? 'status-missed' : 'status-na', st = r.goalMet === true ? '✓ Met' : r.goalMet === false ? '✗ Missed' : 'N/A'; thtml += '<tr><td>' + formatMonth(r.month) + '</td><td>' + r.kwh.toFixed(2) + ' kWh</td><td>₱' + r.cost.toFixed(2) + '</td><td>' + (r.goal > 0 ? r.goal + ' kWh' : 'Not set') + '</td><td><span class="' + sc + '">' + st + '</span></td></tr>'; }
+      tbody.innerHTML = thtml;
+    }
+
+    function updateSavings() {
+      var history = getHistory(), totalWh = 0;
+      for (var i = 0; i < appliances.length; i++) totalWh += appliances[i].watts * appliances[i].hours;
+      var mKwh = (totalWh / 1000) * 30, mCost = mKwh * rate;
+      var vsGoal = energyGoal > 0 && mKwh < energyGoal ? (energyGoal - mKwh) * rate : 0;
+      $('savings-vs-goal').textContent = '₱' + vsGoal.toFixed(2); $('savings-vs-goal').className = 'savings-value ' + (vsGoal > 0 ? 'positive' : '');
+      var vsLast = history.length > 0 ? history[0].cost - mCost : 0;
+      $('savings-vs-last').textContent = (vsLast >= 0 ? '₱' : '-₱') + Math.abs(vsLast).toFixed(2); $('savings-vs-last').className = 'savings-value ' + (vsLast > 0 ? 'positive' : vsLast < 0 ? 'negative' : '');
+      var total = 0, met = 0;
+      for (var j = 0; j < history.length; j++) if (history[j].goalMet === true && history[j].goal > 0) { total += (history[j].goal - history[j].kwh) * rate; met++; }
+      if (energyGoal > 0 && mKwh < energyGoal) total += vsGoal;
+      $('total-savings').textContent = '₱' + total.toFixed(2); $('total-savings').className = 'savings-value ' + (total > 0 ? 'positive' : '');
+      $('goals-met').textContent = met;
+    }
+
+    $('record-month-btn').addEventListener('click', recordMonth);
+    updateAnalytics(); updateHistory(); updateSavings();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="theme.js"></script>
+  <title>SmartWattch Admin — Audit Logs</title>
+  <link rel="icon" href="../IMG/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="sw" id="app">
+  <header class="top" id="top"></header>
+  <div class="layout">
+    <aside class="side"><nav class="card nav" id="nav" aria-label="Admin modules"></nav></aside>
+    <main class="main">
+      <div class="stack" style="gap:6px">
+        <h1 class="h1">Audit Logs</h1>
+        <p class="sub">Trace admin actions and automatic rate updates. Times are shown in Asia/Manila.</p>
+      </div>
+
+      <!-- BACKEND: This entire log management section relies on GET /api/admin/audit -->
+      <section class="card stack" style="gap:18px; padding:24px">
+        
+        <!-- Toolbar Filter Bar (Matches Screenshot) -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; align-items:flex-end">
+          <div class="field">
+            <label class="lbl" for="fDate">Date</label>
+            <select id="fDate" class="inp">
+              <option value="all">All time</option>
+              <option value="today">Today</option>
+              <option value="7days">Last 7 days</option>
+              <option value="30days">Last 30 days</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl" for="fMod">Module</label>
+            <select id="fMod" class="inp">
+              <option value="">All modules</option>
+              <option value="Account">Account</option>
+              <option value="Achievement">Achievement</option>
+              <option value="Rate">Rate</option>
+              <option value="Recommendation">Recommendation</option>
+              <option value="Usage">Usage</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl" for="fAct">Action</label>
+            <select id="fAct" class="inp"><option value="">All actions</option></select>
+          </div>
+          <div class="field">
+            <label class="lbl" for="fSearch">Search</label>
+            <input id="fSearch" class="inp" type="search" maxlength="100" placeholder="Actor, action, record…" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="lbl" for="fOut">Outcome</label>
+            <select id="fOut" class="inp">
+              <option value="">All outcomes</option>
+              <option value="SUCCESS">Success</option>
+              <option value="FAILED">Failed</option>
+              <option value="FLAGGED">Flagged</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); padding-bottom:14px">
+          <span class="sub" id="filterStatus" style="font-size:13px">Loading entries…</span>
+          <button class="btn ghost sm" id="resetFilters">Reset filters</button>
+        </div>
+
+        <!-- Audit Table -->
+        <div class="scroll">
+          <div class="log" style="min-width:850px">
+            <div class="lh" style="display:grid; grid-template-columns:160px 140px 130px minmax(160px,1.2fr) minmax(160px,1.2fr) 100px 32px; gap:12px">
+              <span data-sort="ts">Timestamp</span><span data-sort="actor">Actor</span><span data-sort="module">Module</span><span data-sort="action">Action</span><span>Affected Record</span><span data-sort="outcome">Outcome</span><span></span>
+            </div>
+            <!-- Populated via JS -->
+            <div id="rows"></div>
+          </div>
+        </div>
+
+        <p class="sub empty" id="empty" hidden>No audit entries match your filters.</p>
+
+        <!-- Pagination Footer -->
+        <div class="rowx" style="padding-top:6px">
+          <span class="sub" style="font-size:13px" id="pageIndicator">Page 1 of 1</span>
+          <div style="display:flex; gap:8px">
+            <button class="btn ghost sm" id="prev">Previous</button>
+            <button class="btn ghost sm" id="next">Next</button>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="admin.js"></script>
+<script src="signout.js"></script>
+<script>
+  const st = { date: 'all', module: '', action: '', search: '', outcome: '', page: 0, pageSize: 10, total: 0, sort: 'ts', dir: 'desc' };
+  const MOD = { Account: 'c-info', Achievement: 'c-ok', Rate: 'c-warn', Recommendation: 'c-ok' };
+
+  function fillSelect(id, values, allLabel, selected) {
+    const sel = document.getElementById(id);
+    sel.replaceChildren(new Option(allLabel, ''));
+    (values || []).forEach((v) => sel.add(new Option(v, v)));
+    sel.value = (values || []).includes(selected) ? selected : '';
+  }
+
+  async function load() {
+    const p = new URLSearchParams({ page: st.page, pageSize: st.pageSize, sort: st.sort, dir: st.dir });
+    if (st.date !== 'all') p.set('date', st.date);
+    if (st.module) p.set('module', st.module);
+    if (st.action) p.set('action', st.action);
+    if (st.search) p.set('search', st.search);
+    if (st.outcome) p.set('outcome', st.outcome);
+
+    let d;
+    try {
+      d = await SW.api('/audit?' + p);
+    } catch (e) {
+      document.getElementById('filterStatus').textContent = 'Could not load audit entries.';
+      return SW.toast(e.message, true);
+    }
+
+    st.total = d.total;
+    const pages = Math.max(1, Math.ceil(st.total / st.pageSize));
+    if (st.page > pages - 1) { st.page = pages - 1; return load(); }
+
+    // Action dropdown comes straight from the database
+    if (d.options) {
+      fillSelect('fAct', d.options.actions, 'All actions', st.action);
+    }
+    SW.sortable(document.querySelector('.lh'), st, load);
+
+    document.getElementById('filterStatus').textContent = `Showing ${d.rows.length} of ${st.total} entries`;
+    document.getElementById('pageIndicator').textContent = `Page ${st.page + 1} of ${pages}`;
+    document.getElementById('empty').hidden = d.rows.length > 0;
+
+    document.getElementById('rows').innerHTML = d.rows.map((r, i) => {
+      const oCls = r.outcome === 'SUCCESS' ? 'c-ok' : (r.outcome === 'FLAGGED' ? 'c-warn' : 'c-bad');
+      return `
+        <div style="display:grid; grid-template-columns:160px 140px 130px minmax(160px,1.2fr) minmax(160px,1.2fr) 100px 32px; gap:12px; align-items:center; padding:12px; border-bottom:1px solid var(--line); font-size:13.5px">
+          <span class="mono" style="font-size:12.5px">${SW.esc(r.ts)}</span>
+          <span style="font-weight:700">${SW.esc(r.actor_name)}</span>
+          <span><span class="chip ${MOD[r.module] || 'c-info'}">${SW.esc(r.module)}</span></span>
+          <span style="font-weight:600">${SW.esc(r.action)}</span>
+          <span class="mono" style="font-size:13px">${SW.esc(r.record_label)}</span>
+          <span><span class="chip ${oCls}">${SW.esc(r.outcome)}</span></span>
+          <button class="btn ghost sm" style="padding:4px 8px; min-height:28px" onclick="toggleDetail(${i})" aria-label="Toggle details">›</button>
+        </div>
+        <div id="det-${i}" hidden style="padding:12px 16px; background:var(--card2); border-bottom:1px solid var(--line); font-size:13px">
+          <b>Reason / Context:</b> <span style="color:var(--mut)">${SW.esc(r.reason || 'None recorded.')}</span>
+        </div>`;
+    }).join('');
+
+    document.getElementById('prev').disabled = st.page === 0;
+    document.getElementById('next').disabled = st.page >= pages - 1;
+  }
+
+  window.toggleDetail = function (i) {
+    const el = document.getElementById(`det-${i}`);
+    if (el) el.hidden = !el.hidden;
+  };
+
+  document.getElementById('fDate').onchange = (e) => { st.date = e.target.value; st.page = 0; load(); };
+  document.getElementById('fMod').onchange = (e) => { st.module = e.target.value; st.page = 0; load(); };
+  document.getElementById('fAct').onchange = (e) => { st.action = e.target.value; st.page = 0; load(); };
+  let searchTimer;
+  document.getElementById('fSearch').addEventListener('input', (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { st.search = e.target.value.trim(); st.page = 0; load(); }, 300);
+  });
+  document.getElementById('fOut').onchange = (e) => { st.outcome = e.target.value; st.page = 0; load(); };
+
+  document.getElementById('resetFilters').onclick = () => {
+    Object.assign(st, { date: 'all', module: '', action: '', search: '', outcome: '', page: 0, sort: 'ts', dir: 'desc' });
+    ['fDate', 'fMod', 'fAct', 'fSearch', 'fOut'].forEach((id) => { document.getElementById(id).value = id === 'fDate' ? 'all' : ''; });
+    load();
+  };
+
+  document.getElementById('prev').onclick = () => { if (st.page > 0) { st.page--; load(); } };
+  document.getElementById('next').onclick = () => { st.page++; load(); };
+
+  SW.initShell('audit').then(load);
+</script>
+</body>
+</html>
